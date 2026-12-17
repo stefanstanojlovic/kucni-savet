@@ -143,19 +143,23 @@
   .gore b, .dole b { animation: broj 1.6s; } @keyframes broj { 15%, 75% { transform: scale(1.4); } }
   .gore b { color: #8fe07a; } .gore b::after { border-bottom: .6rem solid; opacity: 1; } .dole b { color: #ff8a78; } .dole b::after { border-top: .6rem solid; opacity: 1; }
 
-  #karta { position: relative; margin-top: 1.9rem; padding: 1.5rem 2rem 1.6rem; background: #fff; color: #1a1d33; border-radius: 1.6rem; box-shadow: 0 .9rem 2.1rem #0006; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transform-origin: 0 50%; }
-  #karta::after { content: ""; position: absolute; left: -1.7rem; top: 3.6rem; border: 1.1rem solid transparent; border-right: 1.8rem solid #fff; border-left: 0; }
+  /* razgovor kao u stripu: komšija u belom oblačiću, tvoji odgovori u plavim, posledica u žutom okviru */
+  #karta { position: relative; margin-top: 2rem; padding: 2.1rem 2rem 1.3rem; background: linear-gradient(315deg, #fff0, #fff 19%), radial-gradient(circle, var(--lik) 24%, #0000 30%) 0 0 / .8rem .8rem, #fff; color: #1a1d33; border-radius: 2.2rem; box-shadow: .55rem .6rem 0 var(--lik); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transform-origin: 0 50%; }
+  #karta::after { content: ""; position: absolute; left: -2.6rem; top: 3rem; width: 3.1rem; height: 3.1rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M40 4Q22 10 0 34 24 34 40 26z' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; }
   #karta.vuce { cursor: grabbing; } #karta.vraca { transition: transform .2s ease-out; }
   #karta.odlazi { transition: transform .2s ease-in, opacity .2s; transform: scale(.9); opacity: 0; } #karta.stize { animation: stize .3s cubic-bezier(.2, 1.3, .5, 1); }
   @keyframes stize { from { transform: scale(.85); opacity: 0; } }
-  #ime { display: inline; font-size: 1.45rem; color: var(--emajl); } #stan { display: inline; font: 1.1rem var(--tekst); color: #555c78; margin-left: .5rem; }
-  #pitanje { font-size: 1.75rem; font-weight: 600; line-height: 1.33; margin-top: .4rem; min-height: 3.99em; text-wrap: pretty; }
-  #izbor { position: absolute; top: -1.2rem; padding: .45rem 1rem; border-radius: .5rem; background: var(--svetlo); font-weight: 700; font-size: 1.35rem; opacity: 0; pointer-events: none; }
-  #reakcija { min-height: 4rem; display: grid; place-items: center; text-align: center; margin: .9rem 0; font: 1.25rem/1.35 var(--tekst); color: #ffe6a8; text-wrap: balance; text-shadow: 0 1px 4px var(--noc), 0 0 12px var(--noc), 0 0 12px var(--noc); }
+  #ime { position: absolute; left: 1.7rem; top: -1.15rem; padding: .25rem 1rem .3rem; background: var(--lik); color: #14182c; border-radius: .5rem; rotate: -2deg; font-size: 1.5rem; line-height: 1.2; } #stan { font: 1.1rem var(--tekst); color: #555c78; }
+  #pitanje { font-size: 1.75rem; font-weight: 600; line-height: 1.33; margin-top: .3rem; min-height: 3.99em; text-wrap: pretty; }
+  #izbor { position: absolute; z-index: 1; bottom: -1.5rem; padding: .5rem 1.2rem; border-radius: 1.3rem; background: var(--emajl); color: #fff; box-shadow: .25rem .3rem 0 #0b2f6d; font-weight: 700; font-size: 1.35rem; opacity: 0; pointer-events: none; }
+  #reakcija { min-height: 4rem; display: grid; place-items: center; text-align: center; margin: 1.2rem 0 .8rem; font: 1.2rem/1.3 var(--tekst); }
+  #reakcija span:not(:empty) { padding: .4rem 1rem .45rem; background: #ffe9a3; color: #2b2410; border-radius: .15rem; box-shadow: .25rem .3rem 0 #b98a22; text-wrap: pretty; rotate: -.5deg; }
   .odgovori { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
-  .odgovori button { display: flex; gap: .8rem; align-items: center; justify-content: center; min-height: 4.8rem; padding: .7rem 1rem; border-radius: .9rem; background: var(--svetlo); color: #1a1d33; font-weight: 700; font-size: 1.45rem; line-height: 1.15; box-shadow: 0 .35rem 0 #b98a22, 0 .8rem 1.6rem #0006; transition: transform .12s, background .12s; }
-  .odgovori button:hover { background: #ffe19a; transform: translateY(-.2rem); }
-  .odgovori button:active { transform: translateY(.25rem); }
+  .odgovori button { position: relative; display: flex; gap: .8rem; align-items: center; justify-content: center; min-height: 4.8rem; padding: .7rem 1.2rem; border-radius: 1.9rem; background: var(--oblak); color: #fff; font-weight: 700; font-size: 1.45rem; line-height: 1.15; box-shadow: .35rem .4rem 0 #0b2f6d; transition: transform .12s, background .12s; --oblak: var(--emajl); }
+  .odgovori button::after { content: ""; position: absolute; bottom: -1.2rem; left: 2.6rem; width: 1.9rem; height: 1.27rem; background: var(--oblak); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M2 0H24Q20 12 6 19 10 9 2 0z'/%3E%3C/svg%3E") center / contain no-repeat; transition: background .12s; }
+  #desno::after { left: auto; right: 2.6rem; scale: -1 1; }
+  .odgovori button:hover { --oblak: #2566cf; transform: translateY(-.2rem) rotate(-1deg); } #desno:hover { transform: translateY(-.2rem) rotate(1deg); }
+  .odgovori button:active { transform: scale(.97); } .odgovori button.izabran { animation: izabran .33s; } @keyframes izabran { 40% { transform: scale(1.1); } }
   kbd { font: 600 1.1rem var(--mono); border: 2px solid; border-bottom-width: 4px; border-radius: .4rem; padding: 0 .5rem; }
 
   /* ---- kraj i prozori ---- */
@@ -199,8 +203,8 @@
     #zgrada { position: static; order: 1; width: 100%; height: auto; overflow: hidden; }
     .razgovor { display: contents; } #mesec { position: absolute; left: 1rem; top: 0; max-width: 6.2rem; font-size: 1.1rem; line-height: 1.2; }
     .vrednosti { justify-content: space-around; gap: 0; margin: .8rem 0 .9rem; } .vrednost { width: 5.6rem; } .predmet { width: 4.7rem; height: 4.7rem; }
-    #karta { order: 2; margin: -.8rem 1rem 0; padding: 1.1rem 1.3rem; } #karta::after { display: none; } #pitanje { font-size: 1.42rem; }
-    #reakcija { order: 3; margin: .4rem 1rem; } .odgovori { order: 4; gap: .7rem; margin: auto 1rem 1.4rem; } .odgovori button { font-size: 1.2rem; }
+    #karta { order: 2; margin: .5rem 1.2rem 0 .8rem; padding: 1.7rem 1.3rem 1rem; } #karta::after { display: none; } #pitanje { font-size: 1.42rem; }
+    #reakcija { order: 3; margin: 1.1rem 1rem .4rem; } .odgovori { order: 4; gap: .9rem; margin: auto 1.2rem 2.3rem .8rem; } .odgovori button { font-size: 1.2rem; }
     #album { padding: 5rem 1rem 1.5rem; justify-content: flex-start; } .album-vrh { flex-wrap: wrap; gap: .5rem 1rem; } .album-vrh .meseci { width: 100%; } .album-vrh .meseci i { flex: 1; } #albumLista { grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr)); } #albumLista li { min-height: 0; } .uvecaj svg { height: auto; aspect-ratio: 5 / 2; } #albumLista li.nema { min-height: 9rem; } #albumLista li.rekord { order: -1; padding: .8rem 0; } .nema b { font-size: 2.4rem; }
     .meseci i { width: 1.4rem; } .dvoje { flex-direction: column; }
   }
@@ -242,7 +246,7 @@
           <div aria-live="polite"><h2 id="ime"></h2><p id="stan"></p><p id="pitanje"></p></div>
           <div id="izbor" aria-hidden="true"></div>
         </article>
-        <p id="reakcija" role="status"></p>
+        <p id="reakcija" role="status"><span></span></p>
         <div class="odgovori"><button id="levo"><kbd aria-hidden="true">←</kbd><span></span></button><button id="desno"><span></span><kbd aria-hidden="true">→</kbd></button></div>
       </div>
     </div>
@@ -1280,6 +1284,7 @@ function prikaziKartu() {
   const l = LIKOVI[s.karta.lik];
   $("lik").innerHTML = slikaLika(s.karta.lik, "s-").replace(/<rect[^>]*\/>/, "").replace("<svg", '<svg x="178" y="226" width="264" height="198"');
   $("soba").setAttribute("fill", l.pozadina); $("stan-prozor").classList.remove("zatvoreno");
+  karta.style.setProperty("--lik", BOJE[s.karta.lik] || l.pozadina);
   $("ime").textContent = l.ime; $("stan").textContent = l.stan; $("pitanje").textContent = s.karta.tekst;
   for (const t of ["levo", "desno"]) $(t).querySelector("span").textContent = s.karta[t].natpis;
   $("mesec").textContent = `${Math.floor(s.potez / PO_MESECU) + 1}. mesec od ${MESECI}`;
@@ -1302,10 +1307,11 @@ function nagovesti(strana) {
 function odluci(strana) {
   if (zauzeto) return;
   zauzeto = true; povlacenje = null;
+  $(strana).classList.add("izabran"); setTimeout(() => $(strana).classList.remove("izabran"), 330);
   const pre = s.v, kljuc = s.karta.id + ":" + strana, odluka = odigraj(s, strana);
   (s.tragovi ??= new Set()).add(kljuc);
   s.tragovi.delete({ "petao:levo": "kokoske:desno", "bend2:levo": "bubnjevi:desno" }[kljuc]); // odluka koja briše stariji trag
-  nagovesti(null); $("reakcija").textContent = odluka.reakcija; prikaziVrednosti(pre);
+  nagovesti(null); $("reakcija").firstChild.textContent = odluka.reakcija; prikaziVrednosti(pre);
   const zbir = s.v.reduce((a, v, i) => a + v - pre[i], 0);
   if (s.kraj) ton(KRAJEVI[s.kraj].pobeda ? [392, 494, 587, 784] : [330, 277, 220, 147], .24);
   else if (s.potez % PO_MESECU === 0) ton([523, 659, 784], .11);
@@ -1334,7 +1340,7 @@ function prikaziKraj() {
 }
 function pocni() {
   s = novaPartija(); s.prosle = new Set(sacuvano.prosle); uToku = true;
-  $("reakcija").textContent = "";
+  $("reakcija").firstChild.textContent = "";
   prikaziVrednosti(); pokazi("igra"); prikaziKartu(); ton([392, 523], .1);
 }
 async function kopiraj() {
@@ -1363,7 +1369,7 @@ karta.addEventListener("pointermove", e => {
   karta.style.transform = `translateX(${dx / 2}px) rotate(${dx / 90}deg)`;
   izborEl.textContent = s.karta[strana].natpis;
   izborEl.style.opacity = Math.min(1, Math.abs(dx) / PRAG);
-  izborEl.style.left = dx < 0 ? "1rem" : "auto"; izborEl.style.right = dx < 0 ? "auto" : "1rem";
+  izborEl.style.left = dx < 0 ? "auto" : "1.5rem"; izborEl.style.right = dx < 0 ? "1.5rem" : "auto";
   nagovesti(Math.abs(dx) > 20 ? strana : null);
 });
 function pusti(e) {
