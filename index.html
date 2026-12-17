@@ -87,18 +87,28 @@
   .emajl::before { left: .95rem; } .emajl::after { right: .95rem; }
   .put { font: 600 1.3rem var(--mono); color: var(--svetlo); margin-top: 1.7rem; }
   .opis { font-size: 1.45rem; line-height: 1.42; margin-top: .85rem; text-wrap: balance; }
-  .stanari { display: flex; gap: 1.6rem; margin-top: 1.8rem; }
-  .stanari div { width: 5.8rem; font-size: 1.12rem; }
+  /* početni ekran kao naslovna strana stripa: zraci iza table, komšije u kadrovima, dobacuju naizmenično */
+  #pocetak { position: relative; isolation: isolate; }
+  #pocetak::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -14rem; width: 64rem; max-width: 100vw; height: 50rem; translate: -50% 0; background: repeating-conic-gradient(from 3deg, #3a56b8 0 6deg, #0000 6deg 12deg); mask: radial-gradient(32rem 25rem, #000 25%, #0000 92%); }
+  #pocetak .emajl { rotate: -2deg; font-size: 4.5rem; box-shadow: 1.1rem 1.2rem 0 var(--svetlo); }
+  .okvir, #krajSlika::before { padding: .4rem 1.1rem .45rem; background: #ffe9a3; color: #2b2410; border-radius: .15rem; box-shadow: .25rem .3rem 0 #b98a22; font: 600 1.2rem/1.3 var(--tekst); }
+  #izdanje { margin-top: 1.9rem; rotate: .6deg; text-wrap: balance; } #pocetak .opis { font-size: 1.5rem; font-weight: 600; margin-top: 1rem; text-shadow: 0 1px 6px var(--noc); }
+  .stanari { display: flex; gap: .5rem; margin-top: 2.9rem; }
+  .stanari > div { position: relative; width: 6.5rem; font-size: 1.1rem; rotate: -1.2deg; } .stanari > div:nth-child(even) { rotate: 1deg; translate: 0 .5rem; } .stanari > div:is(.prica, :hover) { z-index: 1; }
+  .stanari .ime { position: absolute; left: 50%; bottom: -.8rem; translate: -50% 0; padding: .12rem .6rem .18rem; border-radius: .35rem; background: var(--boja); color: #14182c; font-weight: 700; white-space: nowrap; }
+  .kaze { position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 1.1rem); translate: -50% 0; width: max-content; max-width: 13rem; padding: .5rem .9rem .55rem; border-radius: 1.2rem; background: #fff; color: #1a1d33; box-shadow: .25rem .3rem 0 var(--boja); font-weight: 600; font-size: 1.15rem; line-height: 1.2; text-wrap: balance; pointer-events: none; scale: 0; transform-origin: 50% 110%; transition: scale .22s cubic-bezier(.3, 1.6, .5, 1); }
+  .kaze::after { content: ""; position: absolute; left: 50%; bottom: -.95rem; width: 1.5rem; height: 1rem; background: #fff; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M2 0H24Q20 12 6 19 10 9 2 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .prica .kaze, .stanari > div:hover .kaze { scale: 1; } .stanari:hover > .prica:not(:hover) .kaze { scale: 0; }
   .krug { display: block; border-radius: 50%; overflow: hidden; }
   .krug svg { width: 100%; height: 100%; }
-  .stanari .krug { width: 4.9rem; height: 4.9rem; margin: 0 auto .6rem; border: .18rem solid #fff; box-shadow: 0 0 0 .25rem var(--boja); }
-  .glavno { margin-top: 1.9rem; padding: 1.15rem 3.8rem; border-radius: .9rem; background: var(--svetlo); color: #1a1d33; font-weight: 700; font-size: 1.62rem; box-shadow: 0 0 2.1rem #ffcf5c66; }
-  .glavno:hover { background: #ffdc86; } .glavno:active { transform: translateY(2px); }
-  .sporedno { padding: 1rem 1.9rem; border: 2px solid var(--svetlo); border-radius: .9rem; background: var(--tabla); font-weight: 600; font-size: 1.3rem; }
-  .sporedno:hover { background: #33407a; }
+  .stanari .krug { height: 7.3rem; border-radius: .25rem; border: .28rem solid #fff; box-shadow: .3rem .35rem 0 var(--boja); }
+  .glavno, .sporedno { position: relative; border-radius: 1.9rem; font-weight: 700; background: var(--oblak); box-shadow: .35rem .4rem 0 var(--senka); transition: transform .12s, background .12s; }
+  .glavno { --oblak: var(--svetlo); --senka: #b98a22; margin-top: 1.9rem; padding: 1.15rem 3.8rem; color: #1a1d33; font-size: 1.62rem; } .sporedno { --oblak: var(--emajl); --senka: #0b2f6d; padding: 1.05rem 1.9rem; font-size: 1.3rem; }
+  .glavno:hover { --oblak: #ffdc86; transform: translateY(-.2rem) rotate(-1deg); } .sporedno:hover { --oblak: #2566cf; transform: translateY(-.2rem) rotate(1deg); } :is(.glavno, .sporedno):active { transform: scale(.97); }
+  .centar > .glavno::after, .dvoje > button::after { content: ""; position: absolute; bottom: -1.2rem; left: 2.8rem; width: 1.9rem; height: 1.27rem; background: var(--oblak); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M2 0H24Q20 12 6 19 10 9 2 0z'/%3E%3C/svg%3E") center / contain no-repeat; transition: background .12s; } .dvoje > .sporedno::after { left: auto; right: 2.6rem; scale: -1 1; }
   .dno { margin-top: 1.2rem; font-size: 1.12rem; color: var(--bledo); }
   .dno :is(button, a) { text-decoration: underline; text-underline-offset: .25em; color: #fff; padding: .3rem .5rem; }
-  #pocetak .glavno { margin-top: auto; } #pocetak { padding-bottom: 3.6rem; }
+  #pocetak .glavno { margin-top: auto; } #pocetak .dno { margin-top: 1.5rem; } #pocetak { padding-top: 5.2rem; padding-bottom: 2.8rem; }
 
   /* ---- igra: scena 80×45rem, oslonjena na dno prozora ---- */
   #igra { display: flex; flex-direction: column; justify-content: flex-end; }
@@ -163,9 +173,12 @@
   kbd { font: 600 1.1rem var(--mono); border: 2px solid; border-bottom-width: 4px; border-radius: .4rem; padding: 0 .5rem; }
 
   /* ---- kraj i prozori ---- */
-  #kraj { justify-content: center; padding-top: 4.4rem; padding-bottom: 1rem; } #kraj .emajl { font-size: 2.9rem; text-wrap: balance; margin-top: -1.3rem; padding-block: .5rem .45rem; } #kraj .emajl small { font-size: 1.2rem; }
-  #krajSlika { width: min(39rem, 100%); border-radius: 1rem; overflow: hidden; box-shadow: 0 0 0 .22rem #fff, 0 1rem 2.4rem #0008; } #krajSlika svg { width: 100%; height: auto; }
-  #kraj .opis { max-width: 46rem; margin-top: 1.5rem; } #kraj .meseci { margin-top: 1rem; } #kraj .dvoje { margin-top: 1.2rem; } #kraj .dno { margin-top: .7rem; } #kraj .put { margin-top: .6rem !important; }
+  /* kraj kao poslednji kadar stripa */
+  #kraj { justify-content: center; padding-top: 4.4rem; padding-bottom: 1rem; } #kraj .emajl { z-index: 1; font-size: 2.9rem; text-wrap: balance; margin-top: -2.4rem; padding-block: .5rem .45rem; rotate: -1.6deg; box-shadow: .7rem .75rem 0 #0008; } #kraj .emajl small { font-size: 1.2rem; }
+  #krajSlika { position: relative; width: min(39rem, 100%); rotate: .5deg; border-radius: .3rem; box-shadow: 0 0 0 .4rem #fff, .9rem 1rem 0 .4rem var(--boja); } #krajSlika svg { width: 100%; height: auto; overflow: hidden; border-radius: .1rem; }
+  #krajSlika::before { content: attr(data-posle); position: absolute; z-index: 1; left: -1.6rem; top: -2rem; rotate: -1.5deg; }
+  #krajTekst { max-width: 40rem; margin-top: 1.7rem; padding: .75rem 1.6rem .8rem; background: #fff; color: #1a1d33; border-radius: 1.6rem; box-shadow: .4rem .45rem 0 var(--boja); font-size: 1.4rem; font-weight: 600; line-height: 1.3; } #kraj .meseci i { border-radius: .15rem; rotate: -4deg; }
+  #kraj .meseci { margin-top: 1.2rem; } #kraj .dvoje { margin-top: 1.1rem; gap: 1.4rem; } #kraj .dno { margin-top: 1.5rem; } #kraj .put { margin-top: .6rem !important; }
   .meseci { display: flex; gap: .45rem; margin-top: 1.9rem; } .meseci i { width: 2.5rem; height: 1.5rem; background: #ffffff1c; } .meseci i.gori { background: var(--svetlo); }
   .dvoje { display: flex; gap: 1rem; align-items: center; margin-top: 2.2rem; } .dvoje .glavno { margin: 0; padding-inline: 2.6rem; }
   dialog { margin: auto; width: min(38rem, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 2rem 2.2rem; color: #f3f5f7; background: var(--tabla); border: 1px solid #ffffff40; border-radius: 1.1rem; box-shadow: 0 1.5rem 4rem #000a; }
@@ -197,8 +210,9 @@
   @media (max-width: 820px) {
     html { font-size: 14px; }
     .vrh { left: 1rem; right: 1rem; } .vrh :is(button, a) { padding: 0 .7rem; }
-    .centar { padding-inline: 1rem; } .emajl { font-size: 2.5rem; padding-inline: 2.1rem; margin-top: 1.4rem; } #kraj .emajl { font-size: 2.1rem; padding-inline: 2.1rem; margin-top: -.2rem; } .slika-dno { flex-direction: column; align-items: stretch; gap: 1rem; } .emajl small { font-size: 1.15rem; }
-    .stanari { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem .4rem; margin-bottom: 1.5rem; }
+    .centar { padding-inline: 1rem; } .emajl { font-size: 2.5rem; padding-inline: 2.1rem; margin-top: 1.4rem; } #kraj .emajl { font-size: 2.1rem; padding-inline: 2.1rem; margin-top: -1.2rem; } .slika-dno { flex-direction: column; align-items: stretch; gap: 1rem; } .emajl small { font-size: 1.15rem; }
+    .stanari { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.8rem .6rem; width: 100%; margin: 2.6rem 0 2rem; } .stanari > div { width: auto; } .stanari .krug { height: 6rem; } #pocetak .emajl { font-size: 2.6rem; } .okvir { font-size: 1.08rem; } .kaze { font-size: 1.05rem; max-width: 10.5rem; }
+    .stanari > div:nth-child(4n+1) .kaze { left: 0; translate: 0 0; } .stanari > div:nth-child(4n) .kaze { left: auto; right: 0; translate: 0 0; } .stanari > div:nth-child(4n) .kaze::after { left: 60%; } .stanari > div:nth-child(4n+1) .kaze::after { left: 25%; } #krajSlika::before { left: -.4rem; } #kraj { padding-top: 5.9rem; }
     .scena { width: 100%; height: auto; min-height: 100dvh; display: flex; flex-direction: column; padding-top: 4.3rem; } kbd { display: none; } #igra::after { display: none; }
     #zgrada { position: static; order: 1; width: 100%; height: auto; overflow: hidden; }
     .razgovor { display: contents; } #mesec { position: absolute; left: 1rem; top: 0; max-width: 6.2rem; font-size: 1.1rem; line-height: 1.2; }
@@ -229,8 +243,8 @@
 <main>
   <section class="ekran centar" id="pocetak">
     <h1 class="emajl"><small>ULAZ 14</small>KUĆNI SAVET</h1>
-    <p class="put" id="izdanje"></p>
-    <p class="opis">Komšije traže, ti odlučuješ.<br>Izdrži 12 meseci pre nego što te smene.</p>
+    <p class="okvir" id="izdanje"></p>
+    <p class="opis">Komšije traže, ti odlučuješ. Izdrži 12 meseci pre nego što te smene.</p>
     <div class="stanari" id="stanari"></div>
     <button class="glavno" id="kreni">Preuzmi dužnost</button>
     <p class="dno"><span id="rekord"></span><button id="ispocetka" hidden>Počni ispočetka</button></p>
@@ -967,7 +981,16 @@ const drvo = strana => stabla[SEZONA]?.[strana]() || jelka("j" + strana[0], SEZO
   }
   $("ulica").innerHTML = svg + `<defs><linearGradient id="senka"><stop offset=".1" stop-color="#131a38" stop-opacity="0"/><stop offset=".27" stop-color="#131a38" stop-opacity=".84"/><stop offset=".73" stop-color="#131a38" stop-opacity=".84"/><stop offset=".9" stop-color="#131a38" stop-opacity="0"/></linearGradient></defs><rect width="1280" height="720" fill="url(#senka)"/><g class="samo-pocetak">${NEBO[SEZONA]?.() || ""}<rect x="-20" y="698" width="1320" height="30" style="fill:var(--tlo)"/><path d="M-20 699h1320" stroke-width="4" style="stroke:var(--tlo-ivica)"/>${TRAVA[SEZONA]?.() || ""}<g transform="translate(120 702) scale(1.7)">${drvo("leva")}</g><g transform="translate(1165 702) scale(1.85)">${drvo("desna")}</g></g>`;
 })();
-$("stanari").innerHTML = Object.entries(BOJE).map(([id, boja]) => `<div><span class="krug" style="--boja:${boja}">${slikaLika(id, "o-")}</span>${LIKOVI[id].ime.replace(/^(Komšija|Majstor|Profesorka) /, "")}</div>`).join("");
+const KAZU = { rada: "Sine, jesi li jeo?", slavica: "Ja ništa ne pričam, ali znam.", zika: "To se ne baca!", nada: "Pazite na zareze.", boban: "Samo pet minuta, časna reč.", dule: "Još samo jedna proba.", mile: "Dolazim sutra ujutru.", blagoje: "Ja bih to bolje vodio." };
+$("stanari").innerHTML = Object.entries(BOJE).map(([id, boja]) => `<div style="--boja:${boja}"><span class="krug">${slikaLika(id, "o-")}</span><span class="ime">${LIKOVI[id].ime.replace(/^(Komšija|Majstor|Profesorka) /, "")}</span><span class="kaze" aria-hidden="true">${KAZU[id]}</span></div>`).join("");
+{
+  const kadrovi = [...$("stanari").children], redosled = [1, 6, 3, 0, 4, 7, 2, 5]; let na = 0;
+  setInterval(() => {
+    if ($("pocetak").hidden || document.hidden) return;
+    const pauza = na++ % 2; // oblačić stoji, pa kratka tišina
+    kadrovi.forEach((k, i) => k.classList.toggle("prica", !pauza && i === redosled[(na >> 1) % 8]));
+  }, 1900);
+}
 
 // ---------- ZGRADA ----------
 // 12 prozora = 12 meseci, po 3 krila = 3 odluke. Pale se odozdo naviše; u sredini je veliki prozor komšije.
@@ -1329,7 +1352,8 @@ function prikaziKraj() {
   sacuvano.puta[s.kraj] = prviPut ? 1 : (sacuvano.puta[s.kraj] || 1) + 1;
   if (prviPut) sacuvano.krajevi.push(s.kraj);
   sacuvaj();
-  $("krajTabla").style.setProperty("--boja", kr.pobeda ? "#1f7a4d" : "#b3261e");
+  $("kraj").style.setProperty("--boja", kr.pobeda ? "#1f7a4d" : "#b3261e");
+  $("krajSlika").dataset.posle = kr.pobeda ? "Posle godinu dana…" : m === 1 ? "Posle mesec dana…" : m ? `Posle ${meseci(m)}…` : "Već prvog meseca…";
   $("krajSlika").innerHTML = slikaKraja(s.kraj, "k-");
   $("krajPecat").textContent = kr.pecat; $("krajNaslov").textContent = kr.naslov; $("krajTekst").textContent = kr.tekst;
   $("krajMeseci").innerHTML = Array.from({ length: MESECI }, (_, i) => `<i class="${i < m ? "gori" : ""}"></i>`).join("");
