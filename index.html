@@ -41,6 +41,17 @@
   .treperi { animation: treperi 9s steps(1) infinite; }
   @keyframes treperi { 0%, 62% { opacity: .75; } 63%, 100% { opacity: .08; } }
 
+  #vreme { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  body { --tlo: #0c1229; --tlo-ivica: #39467f; }
+  body[data-sezona="praznici"], body[data-sezona="zima"] { --tlo: #dfe7fb; --tlo-ivica: #fff; }
+  body[data-sezona="prolece"] { --tlo: #23573f; --tlo-ivica: #3f8a5f; }
+  body[data-sezona="leto"] { --tlo: #2a5138; --tlo-ivica: #57884a; }
+  body[data-sezona="jesen"] { --tlo: #4f3426; --tlo-ivica: #a8612f; }
+  body.igra .samo-pocetak { display: none; }
+  body.igra #vreme { opacity: .45; }
+  .sijalica { animation: sijalica 1.8s steps(1) infinite; } .sijalica.b { animation-delay: -.9s; }
+  @keyframes sijalica { 0%, 55% { opacity: 1; } 56%, 100% { opacity: .35; } }
+
   .ekran { min-height: 100vh; min-height: 100dvh; }
   .vrh { position: absolute; top: 1.2rem; left: 2rem; right: 2rem; display: flex; justify-content: space-between; align-items: center; z-index: 2; font: 600 1.15rem var(--mono); }
   .vrh nav { display: flex; gap: .55rem; }
@@ -70,11 +81,11 @@
   .sporedno:hover { background: #33407a; }
   .dno { margin-top: 1.2rem; font-size: 1.12rem; color: var(--bledo); }
   .dno button { text-decoration: underline; text-underline-offset: .25em; color: #fff; padding: .3rem .5rem; }
-  #pocetak .glavno { margin-top: auto; }
+  #pocetak .glavno { margin-top: auto; } #pocetak { padding-bottom: 3.6rem; }
 
   /* ---- igra: scena 80×45rem, oslonjena na dno prozora ---- */
   #igra { display: flex; flex-direction: column; justify-content: flex-end; }
-  #igra::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 1.9rem; background: #0c1229; border-top: .2rem solid #39467f; z-index: -1; }
+  #igra::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 1.9rem; background: var(--tlo); border-top: .2rem solid var(--tlo-ivica); z-index: -1; }
   .scena { position: relative; width: 80rem; max-width: 100%; height: 45rem; margin: 0 auto; }
   #zgrada { position: absolute; left: 1rem; bottom: 0; width: 38.75rem; height: 45rem; overflow: visible; }
   .fasada { fill: #3a4788; transition: fill 1s; } .sveza .fasada { fill: #4f7f92; }
@@ -153,6 +164,7 @@
 <body>
 <svg id="ulica" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div id="zavesa"></div>
+<canvas id="vreme" aria-hidden="true"></canvas>
 
 <header class="vrh">
   <span id="mesto">Ulaz 14</span>
@@ -167,7 +179,7 @@
 <main>
   <section class="ekran centar" id="pocetak">
     <h1 class="emajl" lang="sr-Cyrl"><small>УЛАЗ 14</small>КУЋНИ САВЕТ</h1>
-    <p class="put">Podrum → Krov · 12 meseci</p>
+    <p class="put" id="izdanje"></p>
     <p class="opis">Komšije traže, ti odlučuješ.<br>Izdrži 12 meseci pre nego što te smene.</p>
     <div class="stanari" id="stanari"></div>
     <button class="glavno" id="kreni">Preuzmi dužnost</button>
@@ -216,6 +228,7 @@
 // k(id, lik, tekst, levo, desno, dodatno)
 // o(natpis, [budžet, mir, zgrada, popularnost], reakcija, posledica)
 //   posledica: ["id kartice", posle koliko poteza]
+// dodatno: { sezona: "leto" } = kartica se deli samo u tom izdanju
 // dodatno: { samoPosledica: true } = kartica stiže samo kao posledica neke odluke
 
 const LIKOVI = {
@@ -333,7 +346,7 @@ const KARTICE = [
     o("Ruši, ali plati", [18, -5, -17, -4], "Gornji spratovi su se malo primakli donjim.", ["pukotina", 4])),
   k("jelka", "jovana", "Da okitimo jelku u hodniku? Deca bi se obradovala.",
     o("Nema para za jelku", [3, -3, 0, -12], "Deca su okitila vaša vrata. Ljutito."),
-    o("Kitimo!", [-7, 7, -2, 12], "Jelka je kriva, ali naša.")),
+    o("Kitimo!", [-7, 7, -2, 12], "Jelka je kriva, ali naša."), { sezona: "praznici" }),
   k("sastanak", "nada", "Moramo održati sastanak stanara. Prošli put je trajao do pola tri.",
     o("Preko Vajber grupe", [0, -12, 0, 6], "412 poruka. Tema: ko je poslao sliku ribe."),
     o("Uživo, u hodniku", [-3, 8, 0, -6], "Zaključak: biće još jedan sastanak.")),
@@ -485,6 +498,74 @@ const KARTICE = [
   k("svadba", "slavica", "Udajem se! Za inspektora. Svadba je u dvorištu, a vi ste kum. Nije pitanje.",
     o("Samo skromno", [-6, 4, 0, -4], "Skromno: 180 ljudi i jedan šator."),
     o("Kum ne pita za cenu", [-16, 14, -4, 15], "Slavilo se tri dana. Inspektor je sve uredno zapisao."), { samoPosledica: true }),
+
+  // ---- SEZONSKE (dele se samo u svom izdanju, vidi SEZONE) ----
+  k("vatromet", "boban", "Nabavio sam vatromet. Pravi, iz uvoza. Uputstvo je na kineskom, ali slike su jasne.",
+    o("Ne na našem krovu", [0, 7, 5, -9], "Boban je pucao ispred ulaza 16. Kaže, neutralna teritorija."),
+    o("Samo u ponoć", [-4, -9, -7, 14], "Ponoć je počela u 18:20.", ["vatromet2", 3]), { sezona: "praznici" }),
+  k("vatromet2", "slavica", "Posle onog vatrometa fale nam dve saksije, jedna antena i Žikin levi brk.",
+    o("Brk će porasti", [0, -6, -4, 3], "Žika sada ima aerodinamičan profil."),
+    o("Nadoknadićemo štetu", [-13, 8, 3, 4], "Saksije su nove. Brk je nacrtan."), { samoPosledica: true }),
+  k("dedamraz", "jovana", "Treba nam Deda Mraz za decu. Prošle godine je to bio Žika i deca još pričaju o tome.",
+    o("Neka bude Mile", [-3, 4, 0, 3], "Mile je rekao da stiže sutra ujutru. Deca čekaju i dalje."),
+    o("Spustite ga niz fasadu!", [-11, 5, -4, 14], "Stigao je do trećeg sprata i ostao na kafi."), { sezona: "praznici" }),
+  k("docek", "dule", "Doček u haustoru! Bend, ozvučenje i stroboskop. Pozvani su svi, da niko ne zove policiju.",
+    o("Tiho, i to u stanovima", [0, 6, 3, -11], "Tišina je trajala do 23:58."),
+    o("Vidimo se u haustoru", [-7, -6, -6, 16], "Odbrojavali smo četiri puta. Satovi se nisu slagali."), { sezona: "praznici" }),
+  k("paket", "sima", "Stigao paket za „predsednika zgrade“. Bez pošiljaoca. Zvecka.",
+    o("Vratite ga", [0, -2, 0, -5], "Sutradan je opet tu. Zvecka glasnije."),
+    o("Otvarajte", [3, 6, 0, 4], "Vaza. Svi u zgradi su je već jednom poklonili."), { sezona: "praznici" }),
+  k("petarde", "slavica", "Neko baca petarde u kontejner. Ne znam ko je. Znam mu samo ime, majku i razred.",
+    o("Zovite majku", [0, 7, 3, -4], "Majka je došla. Petarde je bacala ona."),
+    o("Proći će praznici", [0, -12, -7, 4], "Kontejner je otišao u penziju. Vazdušnim putem."), { sezona: "praznici" }),
+  k("sarma", "rada", "Napravila sam sarmu za celu zgradu. Dvesta komada. Ko ne pojede tri, nek mi ne izlazi na oči.",
+    o("Ja sam na dijeti", [0, -2, 0, -14], "Ta reč je zabranjena na šestom spratu."),
+    o("Može i pet", [0, 9, -2, 10], "Treći dan jedete. Nema ih manje."), { sezona: "praznici" }),
+  k("konfete", "milica", "Kod drugih uz Novu godinu ide bonus. Kod nas idu konfete, a ja ih čistim do marta.",
+    o("Zabranjujem konfete", [2, -4, 6, -8], "Bacali su pirinač. Došli su golubovi."),
+    o("Bonus je zaslužen", [-12, 7, 6, 6], "Milica je kupila usisivač. Zove ga Predsednik."), { sezona: "praznici" }),
+  k("srpska", "zika", "Slavimo i Srpsku novu godinu, jelda? Da ne propadne prase. Ostala je još polovina.",
+    o("Jedna je dosta", [3, 5, 3, -10], "Žika je slavio u liftu. Sa polovinom praseta."),
+    o("Dvaput se živi", [-6, -6, -4, 13], "Niko više ne zna koja je godina."), { sezona: "praznici" }),
+  k("sneg", "mile", "Napadao sneg. Lopata je jedna, a stanara četrdeset. Svi gledaju u mene, a ja u vas.",
+    o("Ko prvi izađe, čisti", [3, -9, -5, -4], "Dva dana niko nije izašao iz zgrade."),
+    o("Platićemo čišćenje", [-9, 5, 5, 6], "Staza je čista. Vodi pravo do kafane."), { sezona: "zima" }),
+  k("snesko", "luka", "Pravimo Sneška ispred ulaza. Imamo šargarepu i šešir. Fali nam neko važan da ga otvori.",
+    o("Smeta prolazu", [0, 2, 3, -10], "Grudva vas je pogodila sa četvrtog sprata. Precizno."),
+    o("Gde je traka?", [-2, 6, -2, 11], "Sneško ima vaš šal. I veći ugled."), { sezona: "zima" }),
+  k("ledenice", "rada", "Sine, na krovu ledenice velike kao Blagoje. Ispod njih prolazim samo uz molitvu.",
+    o("Stavite natpis", [-2, -4, -10, -5], "Natpis je odsekla ledenica."),
+    o("Skidajte ih", [-12, 4, 9, 6], "Krov je bezbedan. Boban ledenice prodaje uz viski."), { sezona: "zima" }),
+  k("tresnja", "nada", "Proleće je! Zasadila bih trešnju ispred zgrade. Daće plod baš kad vam istekne mandat.",
+    o("Ko će kupiti lišće", [2, -2, -2, -8], "Nada je posadila trešnju kod ulaza 16. Maše vam odande."),
+    o("Sadimo", [-7, 4, 8, 9], "Trešnja se primila. Boban već parkira u hladu."), { sezona: "prolece" }),
+  k("tucanje", "jovana", "Deca organizuju tucanje jajima na stepeništu. Žika se prijavio sa drvenim jajetom.",
+    o("Diskvalifikujte Žiku", [0, -5, 2, 6], "Žika tvrdi da je njegova kokoška takva."),
+    o("Nek pobedi bolje jaje", [0, 5, -7, 7], "Pobedilo je drveno. Stepenište miriše do juna."), { sezona: "prolece" }),
+  k("motor", "boban", "Izvukao sam motor iz podruma. Samo da ga malo zagrejem. Biće gotovo do jula.",
+    o("Gasi to", [0, 9, 0, -5], "Boban sada sam pravi zvuk motora. Ustima."),
+    o("Vikendom, uz naknadu", [10, -11, -2, 4], "Nedelja u 7. Cela zgrada je budna i besna."), { sezona: "prolece" }),
+  k("bazen", "luka", "Naduvali smo bazen ispred ulaza! Voda je iz hidranta. To nije trebalo da kažem.",
+    o("Praznite", [3, 3, 3, -12], "Voda je otišla u podrum. Podrum je sada bazen."),
+    o("Ima li mesta?", [-9, -4, -3, 15], "Bazen za dvoje. Unutra ih je jedanaest i Žika."), { sezona: "leto" }),
+  k("more", "slavica", "Svi idu na more u isto vreme. Ko zaliva cveće? I ko čita poštu? Mislim, ko je uzima?",
+    o("Svako svoje", [0, -6, -4, -2], "Fikus sa drugog sprata nije dočekao avgust."),
+    o("Vi ste glavni, Slavice", [-4, 8, 3, 5], "Cveće cveta. Slavica zna ko koliko duguje."), { sezona: "leto" }),
+  k("lubenice", "zika", "Kum mi dovezao kamion lubenica. Stoje u haustoru. Ima ih toliko da sam ušao kroz prozor.",
+    o("Napolje sa njima", [0, 4, 5, -8], "Jedna se otkotrljala do ulaza 16. Računaju to kao napad."),
+    o("Prodajemo!", [15, -5, -9, 5], "Haustor je pijaca. Baba Rada kucka i bira."), { sezona: "leto" }),
+  k("vrucina", "rada", "Sine, četrdeset stepeni. Na šestom se jaje ispeče na simsu. Probala sam. Nije loše.",
+    o("Pijte vodu", [0, -3, 0, -12], "Baba Rada vam šalje jaja na oko. Sa simsa."),
+    o("Ventilator na svaki sprat", [-11, 5, 3, 10], "Prijatno je. Blagoju je odletela peruka. Nismo znali da je ima."), { sezona: "leto" }),
+  k("kazan", "zika", "Vreme je za rakiju. Kazan bih ispred ulaza, da komšije ne moraju daleko.",
+    o("Ne ispred ulaza", [0, 4, 4, -10], "Kazan je u Žikinom kupatilu. Svi se tuširaju kod njega."),
+    o("Loži", [7, -6, -6, 12], "Prva litra za predsednika. Druge se ne sećate."), { sezona: "jesen" }),
+  k("lisce", "milica", "Lišće je do kolena. Juče sam u njemu našla Bobanov treći auto.",
+    o("Odneće ga vetar", [3, -4, -9, -3], "Odneo ga je. U lift."),
+    o("Svi po metlu!", [-5, 8, 9, 3], "Najveću gomilu su napravili blizanci. I uskočili."), { sezona: "jesen" }),
+  k("skola", "nada", "Počela je škola. Držala bih časove u hodniku. Prva lekcija: lepo ponašanje, za odrasle.",
+    o("Nema potrebe", [0, -5, 0, -4], "Nada vam je dala keca. Usmeno."),
+    o("Obavezno za sve", [-3, 11, 0, -5], "Svi se pozdravljaju. Boban je na popravnom."), { sezona: "jesen" }),
 ];
 
 // Krajevi igre: prva četiri stižu kad neka vrednost padne na nulu.
@@ -506,15 +587,33 @@ const PO_MESECU = 3, MESECI = 12;
 const MESECNO = [2, -4, -3, -6]; // stanari plate održavanje, a ostalo se polako troši
 const PO_ID = Object.fromEntries(KARTICE.map(x => [x.id, x]));
 
+// ---------- SEZONE: izdanje se bira po datumu; proba: dodati ?sezona=leto na adresu ----------
+const SEZONE = {
+  praznici: { natpis: "Novogodišnje izdanje · praznici u ulazu 14", kartice: ["praznici", "zima"], vreme: "sneg" },
+  zima:     { natpis: "Zimsko izdanje · sneg do prvog sprata", kartice: ["zima"], vreme: "sneg" },
+  prolece:  { natpis: "Prolećno izdanje · sve cveta, i fasada", kartice: ["prolece"], vreme: "latice" },
+  leto:     { natpis: "Letnje izdanje · četrdeset u hladu", kartice: ["leto"], vreme: "svici" },
+  jesen:    { natpis: "Jesenje izdanje · miriše na ajvar", kartice: ["jesen"], vreme: "lisce" },
+};
+function sezonaZa(d) {
+  const m = d.getMonth() + 1;
+  if (m === 12 || (m === 1 && d.getDate() <= 14)) return "praznici"; // do Srpske nove godine
+  return m <= 2 ? "zima" : m <= 5 ? "prolece" : m <= 8 ? "leto" : "jesen";
+}
+const trazena = typeof location === "object" && new URLSearchParams(location.search).get("sezona");
+const SEZONA = Object.hasOwn(SEZONE, trazena) ? trazena : sezonaZa(new Date());
+
 function novaPartija() {
   return { v: [50, 50, 50, 50], potez: 0, vidjene: new Set(), red: [], karta: PO_ID.uvod, kraj: null };
 }
 function izvuci(s) {
   const i = s.red.findIndex(r => r.kad <= s.potez && !s.vidjene.has(r.id));
   if (i >= 0) return PO_ID[s.red.splice(i, 1)[0].id];
-  const redovne = KARTICE.filter(x => !x.samoPosledica);
+  const redovne = KARTICE.filter(x => !x.samoPosledica && (!x.sezona || SEZONE[SEZONA].kartice.includes(x.sezona)));
   const nove = redovne.filter(x => !s.vidjene.has(x.id));
   const sveze = nove.filter(x => !s.prosle?.has(x.id)); // prednost imaju kartice kojih nije bilo u prošloj partiji
+  const sezonske = nove.filter(x => x.sezona);
+  if (sezonske.length && Math.random() < .3) return sezonske[Math.floor(Math.random() * sezonske.length)];
   const izbor = sveze.length ? sveze : nove.length ? nove : redovne;
   return izbor[Math.floor(Math.random() * izbor.length)];
 }
@@ -574,17 +673,39 @@ const IKONE = {
 const OPIS = { budzet: ["Budžet", "#ffcf5c"], mir: ["Mir", "#62c6e8"], zgrada: ["Zgrada", "#ff9d66"], popularnost: ["Ugled", "#8fd47c"] };
 const BOJE = { rada: "#e3b04b", slavica: "#e0603f", zika: "#c39a5c", nada: "#9a80c6", boban: "#6796b5", dule: "#7db257", mile: "#4793bf", blagoje: "#cc4a3c" };
 
+document.body.dataset.sezona = SEZONA;
+$("izdanje").textContent = SEZONE[SEZONA].natpis;
+const ZIMA = SEZONA === "zima" || SEZONA === "praznici";
+const sneg = (x, y, w) => `<path d="M${x} ${y}q${w * .02}-10 ${w * .12}-9 ${w * .13} 3 ${w * .27} 0t${w * .27} 0q${w * .15}-4 ${w * .24} 0 ${w * .08} 2 ${w * .1} 9z" fill="#eef3ff"/>`;
+const SIJALICE = ["#ff5a45", "#ffcf5c", "#62c6e8", "#8fd47c"];
+// lampice vise u lukovima izmedju tacaka
+const lampice = (x1, x2, y, lukova, dubina, po) => {
+  let zica = `M${x1} ${y}`, s = ""; const w = (x2 - x1) / lukova;
+  for (let l = 0; l < lukova; l++) {
+    zica += `q${w / 2} ${dubina * 2} ${w} 0`;
+    for (let i = 0; i < po; i++) { const t = (i + .5) / po, x = x1 + (l + t) * w, yy = y + 4 * dubina * t * (1 - t), b = SIJALICE[(l * po + i) % 4];
+      s += `<g class="sijalica${i % 2 ? " b" : ""}"><circle cx="${x}" cy="${yy + 7}" r="11" fill="${b}" opacity=".22"/><ellipse cx="${x}" cy="${yy + 7}" rx="4.500" ry="6.500" fill="${b}"/></g>`; }
+  }
+  return `<path d="${zica}" fill="none" stroke="#0a0f26" stroke-width="2.500"/>${s}`;
+};
+const JELKA = '<path d="M-6 0v-14H6V0z" fill="#8a5a36"/><path d="M0-112l26 40H14l22 32H20l22 30h-84l22-30h-16l22-32h-12z" fill="#2f8a5a"/><path d="M0-112l13 20q-13 8-26 0zM-22-58l8-14h28l8 14q-22 10-44 0z" fill="#eef3ff"/>';
+const krosnja = (boje) => '<path d="M-6 0q4-40 0-70h12q-4 30 0 70zM0-50l-22-22M2-40l22-26" fill="#6b4a36" stroke="#6b4a36" stroke-width="5"/>' + [[-24, -82, 26], [22, -78, 27], [0, -104, 30], [-4, -76, 24]].map(([x, y, r], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + boje[i % boje.length] + '"/>').join("");
+const DRVO = {
+  praznici: JELKA + '<g fill="#ffcf5c"><circle cx="-10" cy="-46" r="4"/><circle cx="18" cy="-26" r="4"/><circle cx="-18" cy="-18" r="4"/></g><g fill="#ff5a45"><circle cx="9" cy="-44" r="4"/><circle cx="2" cy="-22" r="4"/></g><path d="M0-128l4 11h11l-9 7 4 11-10-7-10 7 4-11-9-7h11z" fill="#ffcf5c"/>',
+  zima: JELKA, prolece: krosnja(["#f5a9c4", "#ee8fb2", "#fbc6d9"]), leto: krosnja(["#3f9a5b", "#348550", "#52ad6a"]), jesen: krosnja(["#e0803a", "#c9563a", "#f0a945"]),
+}[SEZONA];
+
 (function nacrtajUlicu() {
   let seme = 11, svg = "";
   const R = () => (seme = seme * 16807 % 2147483647) / 2147483647;
   for (const [x, y, w] of [[-10, 150, 190], [170, 300, 150], [315, 420, 190], [500, 470, 280], [775, 400, 190], [960, 280, 150], [1105, 130, 200]]) {
-    svg += `<rect x="${x}" y="${y}" width="${w}" height="720" fill="#1c2550"/><rect x="${x - 4}" y="${y}" width="${w + 8}" height="7" fill="#2a3569"/>`;
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="720" fill="#1c2550"/><rect x="${x - 4}" y="${y}" width="${w + 8}" height="7" fill="#2a3569"/>${ZIMA ? sneg(x - 5, y + 5, w + 10) : ""}`;
     for (let i = x + 18; i < x + w - 24; i += 38) for (let b = y + 26; b < 720; b += 48) {
       const gori = R() < .3, treperi = gori && R() < .25;
       svg += `<rect x="${i}" y="${b}" width="20" height="27" fill="${gori ? "#ffcf5c" : "#131a38"}" opacity="${gori ? .75 : .6}"${treperi ? ` class="treperi" style="animation-delay:-${(R() * 9).toFixed(1)}s"` : ""}/>`;
     }
   }
-  $("ulica").innerHTML = svg + `<defs><linearGradient id="senka"><stop offset=".1" stop-color="#131a38" stop-opacity="0"/><stop offset=".27" stop-color="#131a38" stop-opacity=".84"/><stop offset=".73" stop-color="#131a38" stop-opacity=".84"/><stop offset=".9" stop-color="#131a38" stop-opacity="0"/></linearGradient></defs><rect width="1280" height="720" fill="url(#senka)"/>`;
+  $("ulica").innerHTML = svg + `<defs><linearGradient id="senka"><stop offset=".1" stop-color="#131a38" stop-opacity="0"/><stop offset=".27" stop-color="#131a38" stop-opacity=".84"/><stop offset=".73" stop-color="#131a38" stop-opacity=".84"/><stop offset=".9" stop-color="#131a38" stop-opacity="0"/></linearGradient></defs><rect width="1280" height="720" fill="url(#senka)"/><g class="samo-pocetak">${SEZONA === "praznici" ? lampice(-20, 1300, 62, 5, 34, 9) : ""}<rect x="-20" y="698" width="1320" height="30" style="fill:var(--tlo)"/><path d="M-20 699h1320" stroke-width="4" style="stroke:var(--tlo-ivica)"/><g transform="translate(120 702) scale(1.45)">${DRVO}</g><g transform="translate(1165 702) scale(1.7)">${DRVO}</g></g>`;
 })();
 $("stanari").innerHTML = Object.entries(BOJE).map(([id, boja]) => `<div><span class="krug" style="--boja:${boja}">${portret(LIKOVI[id])}</span>${LIKOVI[id].ime.replace(/^(Komšija|Majstor|Profesorka) /, "")}</div>`).join("");
 
@@ -599,6 +720,11 @@ const UKRASI = [
 ];
 // Tragovi odluka: crtež se pojavi kad igrač izabere "kartica:strana" (vidi id kartica gore)
 const TRAGOVI = {
+  "dedamraz:desno": '<path d="M584 66v62" stroke="#e8c25a" stroke-width="4"/><g transform="translate(584 150)"><path d="M-17 34q-4-34 17-34t17 34z" fill="#d93a32"/><path d="M-18 24h36v7h-36z" fill="#222"/><path d="M-12 2L-3-22M12 2L3-22" stroke="#d93a32" stroke-width="8"/><circle cy="-6" r="12" fill="#f0c9a4"/><path d="M-13-5q0 22 13 22t13-22q-13 7-26 0z" fill="#fff"/><path d="M-13-10q2-20 20-20l8 8-10 0 8 12z" fill="#d93a32"/><circle cx="15" cy="-21" r="5" fill="#fff"/><path d="M-15-13h30v6h-30z" fill="#fff"/><path d="M-12 34h10v12h-12zM2 34h10l2 12H2z" fill="#222"/></g>',
+  "snesko:desno": '<g transform="translate(184 692)"><circle cy="-15" r="18" fill="#fff"/><circle cy="-41" r="13" fill="#fff"/><path d="M-13-50h26v5h-26zM-8-64H8v15H-8z" fill="#222a4a"/><path d="M0-41l15 4-15 3z" fill="#ff8a2b"/><circle cx="-5" cy="-44" r="2" fill="#222"/><circle cx="4" cy="-44" r="2" fill="#222"/><path d="M-12-31h24v6h-24zM5-28h7v15h-7z" fill="#d93a32"/><path d="M-16-22l-13-11" stroke="#6b4a36" stroke-width="3"/></g>',
+  "tresnja:desno": '<g transform="translate(440 692) scale(.52)">' + krosnja(["#f5a9c4", "#ee8fb2", "#fbc6d9"]) + '</g>',
+  "bazen:desno": '<g transform="translate(440 692)"><path d="M-34-22h68l-4 22h-60z" fill="#3aa0d8"/><path d="M-36-12h72" stroke="#fff" stroke-width="5"/><ellipse cy="-22" rx="36" ry="7" fill="#9fe0f7"/><circle cx="-10" cy="-30" r="8" fill="#f4cfae"/><path d="M-18-32q8-14 16 0z" fill="#a8692f"/><circle cx="16" cy="-28" r="6" fill="#ffcf5c"/></g>',
+  "kazan:desno": '<g transform="translate(440 692)"><path d="M-22-6q0 6 6 6h32q6 0 6-6z" fill="#5a3b2a"/><path class="lampica" d="M-12-4q4-16 12-18 8 4 12 18z" fill="#ff8a2b"/><path d="M-22-18q0-24 22-24t22 24z" fill="#c9783a"/><path d="M-5-42h10v-9h22l8 30" stroke="#c9783a" stroke-width="6" fill="none"/><path d="M28-18h14v18H28z" fill="#e8ebf7"/></g>',
   "mural:desno": '<path d="M372 566h182v84H372z" fill="#2f7f86"/><path d="M372 650q40-70 86-40t96-44v84z" fill="#e07a5a"/><circle cx="516" cy="592" r="17" fill="#ffcf5c"/><path d="M388 590q18-18 36 0t36 0" stroke="#fff" stroke-width="5" fill="none"/>',
   "klima:desno": '<rect x="110" y="188" width="46" height="24" rx="3" fill="#e8ebf7"/><circle cx="125" cy="200" r="8" fill="none" stroke="#8f9ac6" stroke-width="3"/><path d="M140 195h11M140 201h11" stroke="#8f9ac6" stroke-width="2.500"/><circle class="nota" cx="114" cy="218" r="3" fill="#62c6e8" style="animation-direction:reverse"/>',
   "ves:desno": '<path d="M436 190q52 8 108 0" stroke="#e8ebf7" stroke-width="2" fill="none"/><path d="M446 192h22v19h-22z" fill="#fff"/><path d="M476 194l-6 5 4 4v9h16v-9l4-4-6-5z" fill="#62c6e8"/><path d="M502 194h18l2 18h-7l-4-10-4 10h-7z" fill="#ff9d66"/>',
@@ -615,10 +741,22 @@ const TRAGOVI = {
   "bastica:desno": [462, 494, 526, 556].map((x, i) => '<path d="M' + x + ' 692v-26M' + x + ' 680q-12-2-12-12M' + x + ' 676q12-2 12-12" stroke="#3f9a63" stroke-width="4" fill="none"/><circle cx="' + x + '" cy="660" r="9" fill="' + (i % 2 ? "#ff8fa8" : "#e8415c") + '"/><circle cx="' + x + '" cy="660" r="4" fill="#0002"/>').join(""),
   "pas:desno": '<g transform="translate(238 692)"><path d="M-22 0q-6-44 22-46T22 0z" fill="#9b6a3c"/><path d="M22-6q20-4 16-24" stroke="#9b6a3c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-19-74l-8 26 12-5zM19-74l8 26-12-5z" fill="#6f4826"/><circle cy="-60" r="20" fill="#b98049"/><ellipse cy="-52" rx="10" ry="8" fill="#e8cfa9"/><ellipse cy="-56" rx="4" ry="3" fill="#222"/><circle cx="-8" cy="-64" r="2.600" fill="#222"/><circle cx="8" cy="-64" r="2.600" fill="#222"/></g>',
 };
+// sezonski ukrasi na samoj zgradi: simsovi, krov i vrata
+const simsovi = f => PROZORI.map(([x, y], i) => f(x - 5, y + 88, i)).join("");
+const ZARDINJERA = (c1, c2) => simsovi((x, y, i) => i % 2 ? "" : `<rect x="${x + 8}" y="${y - 1}" width="90" height="12" rx="2" fill="#8a5a36"/>${[0, 1, 2, 3, 4].map(n => `<circle cx="${x + 18 + n * 17}" cy="${y - 5}" r="7" fill="${n % 2 ? c1 : c2}"/>`).join("")}`);
+const UKRAS = {
+  zima: () => sneg(44, 62, 532) + simsovi((x, y) => sneg(x, y + 2, 106)) + sneg(248, 583, 124),
+  praznici: () => UKRAS.zima() + lampice(62, 558, 80, 4, 7, 6) + '<circle cx="310" cy="628" r="15" fill="none" stroke="#2f8a5a" stroke-width="8"/><path d="M302 642l8-6 8 6-3 9h-10z" fill="#d93a32"/>',
+  prolece: () => ZARDINJERA("#ff8fa8", "#ffe08a"),
+  leto: () => simsovi((x, y, i) => i % 2 ? "" : `<path d="M${x - 2} ${y - 92}h110l8 20h-126z" fill="#ff8a5c"/><path d="M${x + 18} ${y - 92}h22l-2 20h-25zM${x + 64} ${y - 92}h22l7 20h-25z" fill="#fff"/>`),
+  jesen: () => '<path d="M70 692q-8-80 4-150t-6-150" fill="none" stroke="#6b4a36" stroke-width="4"/>' + Array.from({ length: 46 }, (_, n) => { const y = 688 - n * 6.6, sirina = 24 - n * .4, x = 70 + Math.sin(n * 2.4) * sirina * .8; return '<path transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (n * 67 % 360) + ')" d="M0-10q11 4 7 13l-7 6-7-6q-4-9 7-13z" fill="' + ["#c9563a", "#e0803a", "#a8432f", "#f0a945"][n % 4] + '"/>'; }).join("") + '' + [300, 352, 420, 520].map((x, i) => `<ellipse cx="${x}" cy="690" rx="${16 + i * 3}" ry="5" fill="${i % 2 ? "#e0803a" : "#c9563a"}"/>`).join(""),
+};
+const UKRAS_ZGRADE = UKRAS[SEZONA]();
 $("zgrada").innerHTML = `<rect class="fasada" x="60" y="70" width="500" height="622"/><rect x="60" y="560" width="500" height="132" fill="#0f173433"/>
   <rect x="46" y="58" width="528" height="18" fill="#5664ab"/><path d="M60 556h500" stroke="#5664ab" stroke-width="6"/>
   <path class="pukotine" d="M60 200l20 12-6 18M560 130l-18 34 10 22-14 20M196 560l-12-34 8-20-12-22M424 60l8 24-10 22 12 24M330 560l10 26-12 20 14 26M60 620l26-16 14 18 22-12"/>
   ${PROZORI.map(([x, y], i) => `<g class="prozor" transform="translate(${x} ${y})"><rect class="okvir" width="96" height="88"/>${[4, 34, 64].map(a => `<rect class="krilo" x="${a}" y="4" width="28" height="80"/>`).join("")}<g class="ukras">${UKRASI[i * 3 % 4]}</g><rect x="-5" y="88" width="106" height="7" fill="#5664ab"/></g>`).join("")}
+  <g id="sezonski-ukras">${UKRAS_ZGRADE}</g>
   <clipPath id="isecak"><rect x="203" y="210" width="214" height="214"/></clipPath>
   <g id="stan-prozor"><rect id="soba" x="203" y="210" width="214" height="214"/><g clip-path="url(#isecak)"><g id="lik"></g><rect class="zavesica" x="203" y="210" width="108" height="214"/><rect class="zavesica desna" x="309" y="210" width="108" height="214"/></g>
     <rect x="199" y="206" width="222" height="222" fill="none" stroke="#fff" stroke-width="9"/><rect x="186" y="426" width="248" height="15" rx="3" fill="#fff"/></g>
@@ -638,6 +776,34 @@ let sacuvano = { rekord: 0, krajevi: [], zvuk: true };
 try { sacuvano = { ...sacuvano, ...JSON.parse(localStorage.getItem(KLJUC)) }; } catch {}
 const sacuvaj = () => { try { localStorage.setItem(KLJUC, JSON.stringify(sacuvano)); } catch {} };
 const meseci = n => n + (n % 10 === 1 && n % 100 !== 11 ? " mesec" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? " meseca" : " meseci");
+
+// ---------- VREME: sneg, latice, svici ili lisce ----------
+(function vreme() {
+  const c = $("vreme"), g = c.getContext("2d"), vrsta = SEZONE[SEZONA].vreme, mirno = matchMedia("(prefers-reduced-motion: reduce)");
+  const koliko = { sneg: 110, latice: 34, svici: 26, lisce: 30 }[vrsta], R = Math.random;
+  const p = Array.from({ length: koliko }, () => ({ x: R(), y: R(), r: R(), f: R() * 6.3 }));
+  const BOJE_V = { latice: ["#fbc6d9", "#f5a9c4"], lisce: ["#e0803a", "#c9563a", "#f0a945"] }[vrsta];
+  let w, h, pre = 0;
+  const mera = () => { const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); if (mirno.matches) crtaj(0); };
+  function crtaj(t) {
+    const dt = Math.min(.05, (t - pre) / 1000) || 0; pre = t;
+    g.clearRect(0, 0, w, h);
+    p.forEach((q, i) => {
+      const brzina = vrsta === "svici" ? 0 : vrsta === "sneg" ? 25 + q.r * 45 : 22 + q.r * 26;
+      q.y += brzina * dt / h; q.f += dt * (vrsta === "svici" ? .6 : 1);
+      q.x += Math.sin(q.f) * dt * (vrsta === "sneg" ? 10 : 24) / w;
+      if (vrsta === "svici") q.y += Math.cos(q.f * .7) * dt * 14 / h;
+      if (q.y > 1.03) { q.y = -.03; q.x = R(); }
+      const x = q.x * w, y = q.y * h;
+      if (vrsta === "sneg") { g.globalAlpha = .35 + q.r * .55; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, 1.2 + q.r * 2.600, 0, 7); g.fill(); }
+      else if (vrsta === "svici") { const s = .5 + .5 * Math.sin(q.f * 3); g.fillStyle = "#e9ff8a"; g.globalAlpha = s * .18; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.globalAlpha = s; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
+      else { g.save(); g.translate(x, y); g.rotate(q.f * 1.4); g.globalAlpha = .85; g.fillStyle = BOJE_V[i % BOJE_V.length]; g.beginPath(); const v = vrsta === "lisce" ? 8 : 5; g.ellipse(0, 0, v, v * .5, 0, 0, 7); g.fill(); g.restore(); }
+    });
+    g.globalAlpha = 1;
+    if (!mirno.matches) requestAnimationFrame(crtaj);
+  }
+  addEventListener("resize", mera); mera(); if (!mirno.matches) requestAnimationFrame(crtaj);
+})();
 
 // ---------- ZVUK ----------
 let audio;
