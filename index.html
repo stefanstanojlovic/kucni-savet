@@ -49,6 +49,21 @@
   body.igra .samo-pocetak { display: none; }
   body.igra #vreme { opacity: .45; }
   .sijalica { transform-box: fill-box; transform-origin: 50% 0; animation: njihanje 4.6s ease-in-out infinite alternate; }
+  .ves { transform-box: fill-box; transform-origin: 50% 0; animation: lelujaj 3.6s ease-in-out infinite alternate; }
+  .rep { transform-box: fill-box; transform-origin: 20% 0; animation: njihanje 2.2s ease-in-out infinite alternate; }
+  .vrti { transform-box: fill-box; transform-origin: center; animation: vrti .9s linear infinite; } .plamti { animation: plamti 4s ease-in-out infinite; }
+  .mlaz { animation: mlaz .5s linear infinite; } .lahor { animation: lahor 1.6s ease-in-out infinite; } .pluta { animation: pluta 3s ease-in-out infinite alternate; } .kap { animation: kap 2.4s ease-in infinite; }
+  @keyframes vrti { to { transform: rotate(360deg); } }
+  @keyframes plamti { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+  @keyframes mlaz { to { stroke-dashoffset: -11; } }
+  @keyframes lahor { 0% { opacity: 0; transform: translateX(5px); } 50% { opacity: .9; } 100% { opacity: 0; transform: translateX(-6px); } }
+  @keyframes pluta { from { transform: translate(-3px, 0); } to { transform: translate(8px, 1px); } }
+  @keyframes kap { 0% { transform: none; opacity: 1; } 80%, 100% { transform: translateY(34px); opacity: 0; } }
+  .dim { animation: dim 3.6s ease-out infinite; }
+  @keyframes dim { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .75; } 100% { opacity: 0; transform: translateY(-12px); } }
+  .ptica { animation: poskok 5s infinite; }
+  @keyframes lelujaj { from { transform: skewX(-4deg); } to { transform: skewX(5deg) scaleY(.98); } }
+  @keyframes poskok { 0%, 78%, 84%, 90%, 100% { transform: none; } 81%, 87% { transform: translateY(-5px); } }
   .sijaj { animation: sijaj 3.2s ease-in-out infinite; } .kvar .sijaj { animation: kvar 5s linear infinite; }
   @keyframes njihanje { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
   @keyframes sijaj { 0%, 45%, 100% { opacity: 1; } 72% { opacity: .18; } }
@@ -784,11 +799,148 @@ const KICENJE = {
       + '<g transform="translate(0 -130) rotate(-7)"><path d="M-1.500 8h3v8h-3z" fill="#8e97ad"/><rect x="-15" y="-11" width="30" height="21" rx="3" fill="#1554b8"/><rect x="-12.800" y="-8.800" width="25.600" height="16.600" rx="1.500" fill="none" stroke="#fff" stroke-width="1.400"/><text y="5.300" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="\'Sofia Sans Semi Condensed\'">14</text><path d="M-16-10q2-5 8-4 5-4 10-1 8-2 14 4-3 3-7 1-3 3-7 0-5 3-9 0-5 3-9 0z" fill="#f3f7ff"/></g>',
   },
 };
-const krosnja = (boje) => '<path d="M-6 0q4-40 0-70h12q-4 30 0 70zM0-50l-22-22M2-40l22-26" fill="#6b4a36" stroke="#6b4a36" stroke-width="5"/>' + [[-24, -82, 26], [22, -78, 27], [0, -104, 30], [-4, -76, 24]].map(([x, y, r], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + boje[i % boje.length] + '"/>').join("");
-const DRVO = {
-  prolece: krosnja(["#f5a9c4", "#ee8fb2", "#fbc6d9"]), leto: krosnja(["#3f9a5b", "#348550", "#52ad6a"]), jesen: krosnja(["#e0803a", "#c9563a", "#f0a945"]),
-}[SEZONA];
-const drvo = strana => DRVO || jelka("j" + strana[0], SEZONA === "praznici" && strana);
+// ---------- DRVEĆE, ŠTRIK I TRAVA za proleće ----------
+// krošnja od oblaka posutih cvetovima ili listovima; znaci = id-jevi simbola od senke ka svetlu
+const oblaci = (p, krugovi, [tamna, srednja, svetla], znaci, gusto, seme) => {
+  const R = () => (seme = seme * 16807 % 2147483647) / 2147483647, f = v => v.toFixed(1);
+  const krug = ([x, y, r], boja, dx, dy, k) => `<circle cx="${f(x + dx)}" cy="${f(y + dy)}" r="${f(r * k)}" fill="${boja}"/>`;
+  const sitno = krugovi.flatMap(([x, y, r]) => Array.from({ length: Math.round(r * gusto) }, (_, i) => { const u = i * 2.4 + r + R() * .5, d = Math.sqrt((i + .5) / (r * gusto)) * r * 1.02; return [x + Math.cos(u) * d, y + Math.sin(u) * d, (Math.sin(u) * d + Math.cos(u) * d * .5) / r]; })).sort((a, b) => b[2] - a[2]);
+  return `<defs><radialGradient id="${p}o" cx=".36" cy=".28" r=".8"><stop stop-color="${svetla}"/><stop offset=".55" stop-color="${srednja}"/><stop offset="1" stop-color="${tamna}"/></radialGradient></defs>`
+    + krugovi.map(k => krug(k, tamna, 1.5, 3, 1.04)).join("") + krugovi.map(k => krug(k, `url(#${p}o)`, 0, 0, 1)).join("")
+    + sitno.map(([x, y, s]) => `<use href="#${znaci[s > .35 ? 0 : s > -.35 ? 1 : 2]}" transform="translate(${f(x)} ${f(y)}) rotate(${R() * 360 | 0}) scale(${f(.75 + R() * .5)})"/>`).join("");
+};
+const CVET = (id, latica, sredina) => `<g id="${id}"><path d="M0 0C-3-1.500-2.800-5-1-5.200L0-4.500 1-5.200C2.800-5 3-1.500 0 0zM0 0C.5-3.300 3.900-4.200 4.600-2.600L4.300-1.400 5.200-.7C5.500 1.200 2.400 1.500 0 0zM0 0C3.300-.5 5.200 2.500 3.900 3.600L2.700 3.600 2.500 4.800C.8 5.600-.9 3 0 0zM0 0C.9 3-.8 5.600-2.500 4.800L-2.700 3.600-3.900 3.600C-5.200 2.500-3.300-.5 0 0zM0 0C-2.400 1.500-5.500 1.200-5.200-.7L-4.300-1.400-4.600-2.600C-3.900-4.200-.5-3.300 0 0z" fill="${latica}" stroke="${sredina}" stroke-opacity=".45" stroke-width=".55"/><circle r="1.200" fill="${sredina}"/></g>`;
+const DEBLO = (p, d, sare) => `<defs><linearGradient id="${p}b"><stop stop-color="#9a6a4e"/><stop offset=".5" stop-color="#6f4835"/><stop offset="1" stop-color="#432a20"/></linearGradient></defs><path d="${d}" fill="url(#${p}b)"/><path d="${sare}" fill="none" stroke="#3c251c" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>`;
+const CVETOVI = '<defs>' + CVET("cv0", "#d9709f", "#8f2f5c") + CVET("cv1", "#f5a3c5", "#c94f80") + CVET("cv2", "#ffe3ee", "#f0739f") + '</defs>';
+const BOJE_CVETA = ["#b94f80", "#e985ae", "#ffc4da"];
+const jaje = (x, y, u, boja, sara) => `<g transform="translate(${x} ${y}) rotate(${u})"><path d="M0-6.500C3-6.500 4.600-2 4.600.6A4.600 4.600 0 0 1-4.600.6C-4.600-2-3-6.500 0-6.500z" fill="${boja}"/>${sara}<path d="M-2.300-2.500q.5-1.800 1.500-2.500" stroke="#fff" stroke-width="1.100" fill="none" stroke-linecap="round" opacity=".7"/></g>`;
+const lala = (x, v, boja, tamna) => `<g transform="translate(${x} 0)"><path d="M0 0Q1-${v / 2} 0-${v}" stroke="#4f9c57" stroke-width="1.500" fill="none"/><path d="M0-1Q-6-5-5-11 0-7 0-1zM0-1Q5-4 5.500-9 .5-7 0-1z" fill="#5fb065"/><path d="M-3.500-${v + 5}L-1.500-${v + 3.5} 0-${v + 6} 1.500-${v + 3.5} 3.500-${v + 5}Q4.500-${v - 1} 0-${v - 1}T-3.500-${v + 5}z" fill="${boja}"/><path d="M0-${v + 6}L1.500-${v + 3.5} 3.500-${v + 5}Q4.500-${v - 1} 0-${v - 1}z" fill="${tamna}" opacity=".6"/></g>`;
+const PROLECE = {
+  // Nadina trešnja: privezana uz kolac, sa kućicom za ptice (takođe ulaz 14) i korpom za tucanje jajima
+  leva: () => CVETOVI + DEBLO("pl", "M-9 2Q-5-6-5-24-6-42-22-58L-18-62Q-6-52-1-44 0-58-4-76H4Q4-58 5-47 12-56 24-66L27-61Q9-46 6-24 6-6 11 2z", "M-2-4q1-12-1-22M2-10q1-14 1-28M-3-36q-3-8-9-14")
+    + '<path d="M15 2V-46h4V2z" fill="#c99a63"/><path d="M4-30q8-3 14 0M4-27q8-3 14 0" stroke="#f4e3c0" stroke-width="1.800" fill="none"/>'
+    + oblaci("pl", [[-28, -70, 17], [28, -72, 17], [-13, -90, 20], [14, -93, 20], [0, -110, 17], [0, -76, 17], [-33, -86, 11], [34, -88, 11]], BOJE_CVETA, ["cv0", "cv1", "cv2"], 1.2, 77)
+    + '<g transform="translate(-21 -62)"><g class="ves"><path d="M0-10v10" stroke="#f4e3c0" stroke-width="1.200"/><path d="M-8 2H8v21H-8z" fill="#4a5aa8"/><path d="M0-4L11 4H-11z" fill="#c9563a"/><path d="M-5.500 6h4v4h-4zM1.500 6h4v4h-4z" fill="#ffcf5c"/><circle cy="15.500" r="3.800" fill="#131a38"/><path d="M-2.800 17q0-4 3-4t3 4q-3 2-6 0z" fill="#f0a945"/><circle cx="1" cy="14.600" r=".7" fill="#131a38"/><path d="M3 14.800l2.600.7-2.600.9z" fill="#ff7a3c"/><path d="M0 19.500v3.500" stroke="#c99a63" stroke-width="1.400"/><path d="M-6.500 19h5v3h-5z" fill="#1554b8" stroke="#fff" stroke-width=".6"/></g></g>'
+    + '<g transform="translate(-26 1)"><path d="M-14-8Q-13-21 0-21T14-8" fill="none" stroke="#a9713d" stroke-width="2"/>' + jaje(-7, -9, -14, "#e2352f", '<path d="M-4.300-1q4.300 2.500 8.600 0" stroke="#fff" stroke-width="1.200" fill="none"/>') + jaje(7.5, -9, 16, "#3f8fc9", '<circle cx="-1.500" cy="0" r=".9" fill="#fff"/><circle cx="1.800" cy="-2" r=".9" fill="#fff"/>') + jaje(0, -11, 0, "#c99a63", '<path d="M-4-.5q4-2 8 0M-3.500 2.500q3.500-1.500 7 0M-2.700-3.500q2.700-1.200 5.400 0" stroke="#8a5a2f" stroke-width=".9" fill="none"/>') + '<path d="M-15-8h30l-3.500 9h-23z" fill="#c98a4e"/><path d="M-14-5h28M-13-2h26M-9-8l1.500 9M-3-8l.5 9M3-8l-.5 9M9-8L7.500 1" stroke="#8a5a2f" stroke-width="1"/></g>'
+    + '<g transform="translate(36 0)">' + lala(-7, 12, "#ffcf5c", "#e09a2a") + lala(0, 17, "#ef5a4c", "#b5281f") + lala(8, 11, "#f3a0c8", "#d0588f") + '</g>',
+  // stara trešnja: Boban parkira motor u hladu, a mačka vreba ptice
+  desna: () => DEBLO("pd", "M-12 2Q-6-8-6-24-8-32-15-37-28-42-44-41L-45-45Q-26-48-12-43-6-40-4-39-5-58-12-76L-4-78Q2-62 3-50 12-58 22-72L28-67Q14-50 10-30 8-8 16 2z", "M-3-4q2-14 1-28M4-8q2-16 1-32M-10-38q-10-4-20-4M7-34q3-12 10-20")
+    + oblaci("pd", [[30, -72, 19], [-26, -80, 18], [-9, -97, 20], [17, -98, 20], [3, -116, 17], [4, -80, 18], [38, -90, 12], [-34, -95, 11], [-46, -50, 7]], BOJE_CVETA, ["cv0", "cv1", "cv2"], 1.2, 41)
+    + '<g transform="translate(-27 -44)"><path class="rep" d="M7-2Q14 2 11 11 9 17 13 18" fill="none" stroke="#e08a3c" stroke-width="3" stroke-linecap="round"/><path d="M-9 0Q-10-9 0-9.500 9-9 9 0z" fill="#e8964a"/><path d="M0-9.300v4M4-8.600v4" stroke="#b8622a" stroke-width="1.500" stroke-linecap="round"/><path d="M-15-16l1 5M-5-16l-2 5" stroke="#e8964a" stroke-width="1"/><path d="M-15.500-9l-.5-8 4.500 3h3l4.500-3-.5 8q-5.500 7-11 0z" fill="#f0a55a"/><circle cx="-12.500" cy="-10" r="1.500" fill="#bfe86a"/><circle cx="-7.500" cy="-10" r="1.500" fill="#bfe86a"/><path d="M-12.500-11.300v2.600M-7.500-11.300v2.600" stroke="#20140c" stroke-width=".8"/><path d="M-10.700-7.700h1.400l-.7.900z" fill="#c9506a"/><path d="M-11-13.500v1.800M-9-13.500v1.800" stroke="#b8622a" stroke-width="1"/></g>'
+    + '<g transform="translate(-34 0)"><path d="M-30 1q30-5 62 0z" fill="#12301f" opacity=".5"/><circle cx="-18" cy="-9" r="8.500" fill="#23262f" stroke="#0d0f16" stroke-width="3"/><circle cx="19" cy="-9" r="8.500" fill="#23262f" stroke="#0d0f16" stroke-width="3"/><path d="M-18-16v14M-25-9h14M-23-14l10 10M-13-14l-10 10M19-16v14M12-9h14M14-14l10 10M24-14L14-4" stroke="#d7dde9" stroke-width="1"/><circle cx="-18" cy="-9" r="2" fill="#ffcf5c"/><circle cx="19" cy="-9" r="2" fill="#ffcf5c"/><path d="M-18-9L-25-30M-25-30l7-3M-25-30l-5 2" stroke="#d7dde9" stroke-width="2.200" stroke-linecap="round" fill="none"/><circle cx="-26" cy="-25" r="3.300" fill="#ffcf5c"/><path d="M-26-25m-1.500-1a2 2 0 0 1 2-1" stroke="#fff" stroke-width="1" fill="none"/><path d="M-22-21L-8-8H10l9-1" stroke="#8e97ad" stroke-width="2.200" fill="none"/><path d="M-8-15H7v9H-8z" fill="#8e97ad"/><path d="M-6-13h3v5h-3zM-1-13h3v5h-3z" fill="#d7dde9"/><path d="M4-6h20q3 0 3-2.500" stroke="#d7dde9" stroke-width="2.800" fill="none" stroke-linecap="round"/><path d="M-21-24Q-8-28 2-19L-8-15Q-17-16-21-24z" fill="#d93a32"/><path d="M-16-22.500q7-.5 12 4" stroke="#ffcf5c" stroke-width="1.600" fill="none"/><path d="M0-19Q10-15 17-20 25-24 28-19L22-15H2z" fill="#3a2a24"/></g>'
+    + '<g transform="translate(37 0)">' + lala(-6, 16, "#a86ee0", "#6f3bb0") + lala(2, 12, "#ef5a4c", "#b5281f") + lala(9, 17, "#ffcf5c", "#e09a2a") + '</g>',
+};
+const stabla = { prolece: PROLECE };
+// prolećno pranje na štriku; svaki komad visi na dve štipaljke
+const PRANJE = {
+  cilim: [23, '<path d="M-24 0h48v44h-48z" fill="#a8282c"/><path d="M-21 3h42v38h-42z" fill="none" stroke="#ffd27a" stroke-width="1.500"/><path d="M0 7l13 15L0 37-13 22z" fill="#1f3f7a"/><path d="M0 13l8 9-8 9-8-9z" fill="#ffd27a"/><path d="M0 18l4 4-4 4-4-4z" fill="#a8282c"/><path d="M-17 7l6 0-6 7zM17 7l-6 0 6 7zM-17 37l6 0-6-7zM17 37l-6 0 6-7z" fill="#2f8a5a"/><path d="M-23 44v5M-19 44v5M-15 44v5M-11 44v5M-7 44v5M-3 44v5M1 44v5M5 44v5M9 44v5M13 44v5M17 44v5M21 44v5" stroke="#f4e3c0" stroke-width="1.500"/>'],
+  kosulja: [11, '<path d="M-12 0h24l11 10-6 8-6-4v24h-22V14l-6 4-6-8z" fill="#f4f7ff"/><path d="M-5 0L0 6 5 0" fill="#c3cfe8"/><path d="M0 6v32" stroke="#c3cfe8" stroke-width="1.300"/><path d="M0 12h.1M0 19h.1M0 26h.1M0 33h.1" stroke="#1554b8" stroke-width="2.200" stroke-linecap="round"/><path d="M4 14h5v5h-5z" fill="#d7e0f3"/>'],
+  majica: [9, '<path d="M-10 0h5q5 6 10 0h5v34h-20z" fill="#fff"/><path d="M-10 0v7q3 4 3 9h-3zM10 0v7q-3 4-3 9h3z" fill="#cdd6ea"/><circle cx="3" cy="22" r="2.600" fill="#e9b8a0" opacity=".8"/>'],
+  gace: [13, '<path d="M-15 0h30l2 22H4L0 13l-4 9h-13z" fill="#fff4e4"/><path d="M-15 0h30v4h-30z" fill="#3f8fc9"/><path d="M-9 9l1.500 1.500M-9 9c-2-2 .5-3.500 0 0zM8 9c2-2-.5-3.500 0 0z" stroke="#e2352f" stroke-width="2" fill="#e2352f"/><circle cx="-11" cy="17" r="1.500" fill="#e2352f"/><circle cx="11" cy="17" r="1.500" fill="#e2352f"/><circle cy="8.500" r="1.500" fill="#e2352f"/>'],
+  haljina: [8, '<path d="M-9 0h5q4 5 8 0h5l-1 15 10 26h-36l10-26z" fill="#2f9a8f"/><path d="M-8 14H8v3H-8z" fill="#ffcf5c"/><path d="M-9 24h.1M0 23h.1M9 25h.1M-12 34h.1M-4 32h.1M5 33h.1M13 35h.1M-4 8h.1M4 9h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+  peskir: [13, '<path d="M-15 0h30v36h-30z" fill="#ffd9a0"/><path d="M-15 24h30v3h-30zM-15 29h30v2h-30z" fill="#ef7a4c"/><path d="M-15 5h30v2h-30z" fill="#ef7a4c"/>'],
+  duks: [9, '<path d="M-10 0h20l9 9-5 6-4-3v19h-20V12l-4 3-5-6z" fill="#ffcf5c"/><path d="M-4 0q4 4 8 0" fill="#d99a24"/><path d="M1 8l-6 9h4l-2 8 7-10h-4z" fill="#23262f"/>'],
+};
+const strik = (x1, x2, y, lukova, dubina, komadi, ptice) => {
+  const w = (x2 - x1) / lukova, tacka = (l, t) => [x1 + (l + t) * w, y + 4 * dubina * t * (1 - t)], f = v => v.toFixed(1);
+  let d = `M${x1} ${y}`; for (let l = 0; l < lukova; l++) d += `q${w / 2} ${dubina * 2} ${w} 0`;
+  return `<path d="${d}" fill="none" stroke="#e9dcc0" stroke-width="2.600"/><path d="${d}" fill="none" stroke="#a8946c" stroke-width="2.600" stroke-dasharray="1.500 4"/>`
+    + komadi.map(([l, t, ime], i) => { const [x, yy] = tacka(l, t), [s, crtez] = PRANJE[ime]; return `<g transform="translate(${f(x)} ${f(yy)}) rotate(${f(Math.atan(4 * dubina * (1 - 2 * t) / w) * 57.3)})"><g class="ves" style="animation-delay:-${f(i * 1.7)}s">${crtez}</g><g transform="translate(${-s} 0) scale(1.100)">${STIPALJKA}</g><g transform="translate(${s} 0) scale(1.100)">${STIPALJKA}</g></g>`; }).join("")
+    + ptice.map(([l, t, smer, c1, c2], i) => { const [x, yy] = tacka(l, t); return `<g transform="translate(${f(x)} ${f(yy)}) scale(${smer} 1)"><g class="ptica" style="animation-delay:-${f(i * 2.3)}s"><path d="M-7-5L-19-2-18-6-8-10z" fill="${c2}"/><path d="M-10-7Q-8-15 0-15 1-20 6-20 12-20 12-14 12-2 1-1.500-8-1-10-7z" fill="${c1}"/><path d="M11-9Q10-2.500 2-2 0-8 11-9z" fill="#fff0dc"/><path d="M-8-9Q0-14 3-8-2-2-8-5z" fill="${c2}"/><circle cx="8" cy="-15.500" r="1.200" fill="#131a38"/><path d="M11.500-16l4.500 1.500-4.500 1.500z" fill="#ffb03c"/><path d="M0-2v3M4-2v3" stroke="#ffb03c" stroke-width="1.300"/></g></g>`; }).join("");
+};
+const trava = (seme, cvetovi) => {
+  const R = () => (seme = seme * 16807 % 2147483647) / 2147483647; let s = "", v = "";
+  for (let x = -10; x < 1290; x += 9 + R() * 9) { const h = 5 + R() * 8; v += `M${x.toFixed(0)} 701q${(R() * 4 - 2).toFixed(1)}-${(h * .6).toFixed(1)} ${(R() * 8 - 4).toFixed(1)}-${h.toFixed(1)}`; }
+  for (let x = 230; x < 1050; x += 26 + R() * 46) { const [a, b] = cvetovi[R() * cvetovi.length | 0], h = 7 + R() * 8; s += `<path d="M${x.toFixed(0)} 701v-${h.toFixed(1)}" stroke="#4f9c57" stroke-width="1.500"/><g transform="translate(${x.toFixed(0)} ${(700 - h).toFixed(1)}) scale(.8)" fill="${a}"><circle cy="-3" r="2.400"/><circle cx="2.900" cy="-.9" r="2.400"/><circle cx="1.800" cy="2.400" r="2.400"/><circle cx="-1.800" cy="2.400" r="2.400"/><circle cx="-2.900" cy="-.9" r="2.400"/><circle r="1.900" fill="${b}"/></g>`; }
+  return `<path d="${v}" fill="none" stroke="#4f9c57" stroke-width="2" stroke-linecap="round"/>${s}`;
+};
+const NEBO = { // šta visi preko ulice na početnom ekranu
+  praznici: () => lampice("lu", -20, 1300, 72, 5, 28, 7, .9, true),
+  prolece: () => strik(-20, 1300, 70, 5, 13, [[0, .3, "cilim"], [0, .62, "kosulja"], [0, .84, "gace"], [1, .2, "haljina"], [1, .37, "majica"], [3, .6, "peskir"], [3, .8, "majica"], [4, .16, "duks"], [4, .43, "cilim"], [4, .8, "haljina"]], [[0, .46, 1, "#7a94c9", "#46609c"], [4, .6, -1, "#d98a5c", "#8f4f30"]]),
+};
+const TRAVA = { prolece: () => trava(23, [["#fff", "#ffcf5c"], ["#f5a3c5", "#fff0b8"], ["#ffcf5c", "#e08a2a"], ["#b99cf0", "#fff0b8"]]) };
+// ---------- LETO: lubenice, bazen iz hidranta i lampioni od voća ----------
+const LIST = (id, boja, zila) => `<g id="${id}"><path d="M0-6.500C5-4.500 5.200 3 0 6.500-5.200 3-5-4.500 0-6.500z" fill="${boja}" stroke="${zila}" stroke-opacity=".5" stroke-width=".6"/><path d="M0-5V6M0-1L2.600-3M0-1L-2.600-3M0 2.500L2.600.5M0 2.500L-2.600.5" stroke="${zila}" stroke-width=".7" fill="none" opacity=".7"/></g>`;
+const BOJE_LISTA = ["#1d5f3c", "#3a9457", "#7cc56e"];
+const lubenica = (x, y, r, u) => `<g transform="translate(${x} ${y}) rotate(${u})"><ellipse rx="${r}" ry="${r * .82}" fill="#2f8a45"/><path d="M${-r * .85}-${r * .3}q${r * .3} ${r * .25} 0 ${r * .6}M${-r * .4}-${r * .72}q${r * .35} ${r * .7} 0 ${r * 1.44}M${r * .1}-${r * .8}q${r * .4} ${r * .8} 0 ${r * 1.6}M${r * .58}-${r * .64}q${r * .3} ${r * .64} 0 ${r * 1.28}" fill="none" stroke="#14502c" stroke-width="${r * .17}" stroke-linecap="round"/><path d="M${-r * .6}-${r * .42}q${r * .3}-${r * .25} ${r * .7}-${r * .25}" stroke="#c9f0b0" stroke-width="1.300" fill="none" stroke-linecap="round" opacity=".7"/></g>`;
+const KRISKA = '<path d="M-12 0h24Q11 13 0 13-11 13-12 0z" fill="#2f8a45"/><path d="M-10.500 0h21Q9.500 11 0 11-9.500 11-10.500 0z" fill="#e9f7cf"/><path d="M-9.300 0H9.300Q8.500 9.500 0 9.500-8.500 9.500-9.300 0z" fill="#f0473f"/><path d="M-5 3v1.500M0 5v1.500M5 3v1.500M-2.500 1.500V3M2.500 1.500V3" stroke="#23141a" stroke-width="1.400" stroke-linecap="round"/>';
+const LETO = {
+  // lipa sa toplomerom, Žikine lubenice i ventilator na produžnom kablu
+  leva: () => `<defs>${LIST("li0", "#2a7a4a", "#12402a")}${LIST("li1", "#4fae62", "#1f6b3c")}${LIST("li2", "#a3dc84", "#3f8f4c")}</defs>` + DEBLO("ll", "M-11 2Q-6-6-6-26-7-42-22-58L-17-62Q-6-54-1-46 0-58-4-76H5Q4-58 5-48 12-56 25-66L28-61Q10-46 7-26 7-6 13 2z", "M3-6q2-14 0-26M-3-38q-3-8-9-14M8-44q4-6 9-10")
+    + oblaci("ll", [[-30, -72, 18], [30, -74, 18], [-14, -92, 21], [15, -95, 21], [0, -113, 18], [0, -77, 18], [-36, -87, 11], [37, -90, 12]], BOJE_LISTA, ["li0", "li1", "li2"], 1.55, 91)
+    + '<g transform="translate(0 -24)"><rect x="-4" y="-13" width="8" height="25" rx="3" fill="#fffdf5" stroke="#8a5a36" stroke-width="1"/><path d="M0-10V6" stroke="#d93a32" stroke-width="2.200"/><circle cy="7.500" r="2.800" fill="#d93a32"/><path d="M1.500-9h1.500M1.500-5.500h1.500M1.500-2h1.500M1.500 1.500h1.500" stroke="#23262f" stroke-width=".7"/></g>'
+    + '<path d="M-48 2q14-5 44 0z" fill="#12301f" opacity=".5"/>' + lubenica(-40, -6, 8.5, -8) + lubenica(-25, -6.5, 9, 14) + lubenica(-11, -6, 8, -20) + lubenica(-33, -18, 8.5, 22) + lubenica(-18, -18.5, 8.5, -12) + lubenica(-26, -29.5, 7.5, 6)
+    + '<g transform="translate(-2 -13) rotate(-14) scale(.9)">' + KRISKA + '</g>'
+    + '<g transform="translate(36 0)"><path d="M-26 2q8-4 14-1t12 0" stroke="#e9dcc0" stroke-width="1.500" fill="none"/><path d="M-8-1H8v3H-8z" fill="#8e97ad"/><path d="M-1.300-18h2.600V0h-2.600z" fill="#c9d2e4"/><circle cy="-28" r="12.500" fill="#20305e" stroke="#e3e9f5" stroke-width="1.900"/><g transform="translate(0 -28)"><g class="vrti"><circle r="12" fill="none"/><path d="M0 0Q-8-4-4-10.500 4-10 0 0zM0 0Q8-4.500 11 1.500 8 8 0 0zM0 0Q-1 9-7.500 8.500-11 2.500 0 0z" fill="#62c6e8"/></g></g><path d="M0-40.500v25M-12.500-28h25M-9-37L9-19M9-37L-9-19" stroke="#e3e9f5" stroke-width=".8"/><circle cy="-28" r="2.600" fill="#e3e9f5"/><path d="M-13-34q-7-2-12 1M-13-28q-6 1-10 0M-13-22q-6 3-9 2" class="lahor" stroke="#bfe6f5" stroke-width="1.500" fill="none" stroke-linecap="round"/></g>',
+  // suncobran, Lukin bazen i hidrant
+  desna: () => '<path d="M-50 3q50-7 106 0z" fill="#12301f" opacity=".5"/><g transform="translate(5 0) rotate(-6)"><path d="M-1.600-104h3.200V0h-3.200z" fill="#e9dcc0"/><path d="M-50-72Q-42-112 0-114 42-112 50-72 42-78 33-72 25-79 17-72 8-79 0-72-8-79-17-72-25-79-33-72-42-78-50-72z" fill="#fff4e4"/><path d="M-50-72Q-42-112 0-114-26-104-33-72-42-78-50-72zM-17-72Q-14-104 0-114 14-104 17-72 8-79 0-72-8-79-17-72zM33-72Q26-104 0-114 42-112 50-72 42-78 33-72z" fill="#f0553f"/><path d="M-46-78Q-38-104-12-111" stroke="#fff" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/><circle cy="-115" r="3.200" fill="#ffcf5c"/></g>'
+    // mlaz iz hidranta pravi luk do bazena
+    + '<g transform="translate(47 0)"><path d="M-9-1H9v3H-9z" fill="#8c1f18"/><path d="M-6.500-24h13V0h-13z" fill="#e0382c"/><path d="M-6.500-24Q-6-32 0-32t6.500 8z" fill="#f0553f"/><path d="M-8-25H8v3H-8z" fill="#a8281f"/><path d="M-2-35h4v4h-4z" fill="#ffcf5c"/><circle cy="-14" r="4" fill="#ffcf5c"/><circle cy="-14" r="1.600" fill="#a8741a"/><path d="M-11-17h5v6h-5z" fill="#ffcf5c"/><path d="M-4-21v18" stroke="#ff9a86" stroke-width="1.500" opacity=".8"/></g><path d="M36-14Q8-46-16-16" fill="none" stroke="#6fd0f2" stroke-width="4.500" stroke-linecap="round"/><path class="mlaz" d="M36-14Q8-46-16-16" fill="none" stroke="#e9faff" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>'
+    + '<g transform="translate(-18 0)"><ellipse cy="-11" rx="39.500" ry="10" fill="#e0659a"/><ellipse cy="-13" rx="39" ry="7.500" fill="#1d7fb8"/><ellipse cy="-13" rx="35" ry="5.600" fill="#4fc3ee"/><path d="M-24-13q4-2 8 0t8 0M6-11q4-2 8 0t8 0" stroke="#d8f5ff" stroke-width="1.300" fill="none" stroke-linecap="round"/><g class="pluta"><path d="M-21-12q-3-8 5-9 3-7 9-5 5 2 3.500 8 3 3 .5 6-8 5-18 0z" fill="#ffcf5c"/><circle cx="-7.500" cy="-22.500" r="1.200" fill="#23141a"/><path d="M-4.500-22.500l5 1.200-5 2z" fill="#ff7a3c"/><path d="M-18-14q4 3 8-1" stroke="#d99a24" stroke-width="1.500" fill="none" stroke-linecap="round"/></g><path d="M-39-13Q-42-5-38 1H38q4-6 1-14-6 8-39 8t-39-8z" fill="#ff7fb0"/><path d="M-40-7q4 6 40 6.500T40-7l-.5 4Q32 2 0 2t-39.500-5z" fill="#62c6e8"/><path d="M-30 0l2 1.500M-34-10q4 5 14 7" stroke="#fff" stroke-width="1.600" fill="none" stroke-linecap="round" opacity=".8"/><path d="M1-19l-1.500-5M5-18.500l2.500-5M-3-18.500l-4-4" stroke="#bff0ff" stroke-width="1.700" stroke-linecap="round"/></g>'
+    // loptica i papuče kraj bazena
+    + '<g transform="translate(-58 -4)"><circle r="6" fill="#fff"/><path d="M0-6Q5-2 4 4.500L0 0zM0 0L-5.700 2Q-5-4 0-6z" fill="#f0553f"/><path d="M0 0l4 4.500Q0 7.500-4 4.500z" fill="#3f8fc9"/></g>',
+};
+stabla.leto = LETO;
+// lampioni od voća; svaki sija iznutra
+const LAMPIONI = [
+  ["#ff8a5c", '<path d="M-9 5h18v2H-9zM-8 29H8v2H-8z" fill="#8a3a22"/><path d="M-9 7H9q9 11 0 22H-9q-9-11 0-22z" fill="#ff7a4c"/><path d="M-4 7q-5 11 0 22M4 7q5 11 0 22M0 7v22" stroke="#ffd0a8" stroke-width="1.400" fill="none"/><path d="M0 31v7" stroke="#ffcf5c" stroke-width="1.800"/>'],
+  ["#ff6f7a", '<g transform="translate(0 9) scale(1.350)">' + KRISKA + '</g><path d="M-16 9L0 0 16 9" stroke="#e9dcc0" stroke-width="1" fill="none"/>'],
+  ["#ffe06a", '<path d="M-14 18q3-12 14-12t14 12q-3 12-14 12T-14 18z" fill="#ffd84a"/><path d="M-15.500 18l3-2v4zM15.500 18l-3-2v4z" fill="#e0a52e"/><path d="M-8 12q3-3 7-3" stroke="#fff8cf" stroke-width="2.200" stroke-linecap="round" fill="none"/><path d="M0 6q2-5 8-4-2 5-8 4z" fill="#5fb065"/>'],
+  ["#7fe0c8", '<path d="M-8 5H8v2H-8zM-7 33H7v2H-7z" fill="#1f5f58"/><path d="M-8 7H8q4 13 0 26H-8q-4-13 0-26z" fill="#3fbfa5"/><path d="M-10 13h20M-10.500 20h21M-10 27h20" stroke="#c4f7ea" stroke-width="1.400"/><path d="M0 35v6" stroke="#ffcf5c" stroke-width="1.800"/>'],
+  ["#ffb04a", '<circle cy="18" r="12.500" fill="#ff9a2e"/><circle cy="18" r="10" fill="#ffd9a0"/><path d="M0 18V9M0 18l7.800-4.500M0 18l7.800 4.500M0 18v9M0 18l-7.800 4.500M0 18l-7.800-4.500" stroke="#ff9a2e" stroke-width="1.900"/><circle cy="18" r="1.800" fill="#fff0d0"/>'],
+];
+const lampioni = (x1, x2, y, lukova, dubina, po) => {
+  const w = (x2 - x1) / lukova, f = v => v.toFixed(1); let d = `M${x1} ${y}`, s = "", n = 0;
+  for (let l = 0; l < lukova; l++) { d += `q${w / 2} ${dubina * 2} ${w} 0`;
+    for (let i = 0; i < po; i++, n++) { const t = (i + .5) / po, [b, crtez] = LAMPIONI[n % 5]; s += `<g transform="translate(${f(x1 + (l + t) * w)} ${f(y + 4 * dubina * t * (1 - t))})"><g class="sijalica" style="animation-delay:-${f(n * 1.3 % 9)}s"><circle class="plamti" style="animation-delay:-${f(n * .9 % 4)}s" cy="19" r="42" fill="url(#lm${n % 5})"/><path d="M0-2v8" stroke="#1c2a4a" stroke-width="2"/>${crtez}</g></g>`; } }
+  return `<defs>${LAMPIONI.map(([b], i) => `<radialGradient id="lm${i}"><stop stop-color="${b}" stop-opacity=".6"/><stop offset=".45" stop-color="${b}" stop-opacity=".2"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`).join("")}</defs><path d="${d}" fill="none" stroke="#3a4a82" stroke-width="2.600"/>${s}`;
+};
+NEBO.leto = () => lampioni(-20, 1300, 70, 5, 14, 5);
+TRAVA.leto = () => trava(57, [["#fff", "#ffcf5c"], ["#f0553f", "#23141a"], ["#8fb4ff", "#fff0b8"], ["#ffcf5c", "#8a4a1a"]]);
+// ---------- JESEN: ajvar, kazan i auto koji je nestao u lišću ----------
+const JAVOR = "M0-9L2-5 5-7 4.500-2.500 9-3 6.500 1 8 3.500 3 4 .8 5.500V9h-1.600V5.500L-3 4-8 3.500-6.500 1-9-3-4.500-2.500-5-7-2-5z", HRAST = "M0-9Q3-9 3-6 6-6 5-3 8-1 5 1 7 4 3 5 1 6.500.7 7V10H-.7V7Q-1 6.500-3 5-7 4-5 1-8-1-5-3-6-6-3-6-3-9 0-9z";
+const ZUTO = (id, d, boja, zila) => `<g id="${id}"><path d="${d}" fill="${boja}" stroke="${zila}" stroke-opacity=".55" stroke-width=".7" transform="scale(.82)"/><path d="M0-5V6M0 1L3.500-2M0 1L-3.500-2" stroke="${zila}" stroke-width=".7" fill="none" opacity=".7"/></g>`;
+const BOJE_JESENI = ["#8a3420", "#cf6a2c", "#f2b04a"];
+const gomila = (p, krugovi, gusto, seme) => oblaci(p, krugovi, BOJE_JESENI, ["je0", "je1", "je2"], gusto, seme);
+const para = (x, y, i) => `<path class="dim" style="animation-delay:-${i * .9}s" d="M${x} ${y}q-4-5 0-10t0-10" stroke="#dfe6fa" stroke-width="2.200" fill="none" stroke-linecap="round"/>`;
+const tegla = (x, y) => `<g transform="translate(${x} ${y - 14})">${UKRASI_JELKE.ajvar}</g>`;
+const paprika = (x, y, u, k, boja = "#e0322a", tamna = "#9c1a1c") => `<g transform="translate(${x} ${y}) rotate(${u}) scale(${k})"><path d="M-4.500 0Q-6 8-2.500 14 0 18.500 3 20 2.500 15 4.500 9 6 3 4.500 0 0-2.500-4.500 0z" fill="${boja}"/><path d="M2 19Q2 14 4.500 9 6 3 4.500 0 2-1 1.500 0 4 8 2 19z" fill="${tamna}" opacity=".6"/><path d="M-2.800 2.500q-1 4 .6 8" stroke="#ffb3a1" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M-4.500.5Q0-3.500 4.500.5 2 1.800 0 .8-2 1.800-4.500.5zM0-1.500q-.5-3 1.500-4.500" fill="#5f9a4a" stroke="#5f9a4a" stroke-width="1.500"/></g>`;
+const JESEN = {
+  // Rada kuva ajvar na šporetu ispod javora
+  leva: () => `<defs>${ZUTO("je0", JAVOR, "#b04526", "#5a1c10")}${ZUTO("je1", JAVOR, "#e0803a", "#93431a")}${ZUTO("je2", JAVOR, "#ffcf6a", "#c07a22")}${ZUTO("je3", HRAST, "#c9563a", "#6e2415")}</defs>` + DEBLO("jl", "M-3 2Q2-6 2-26 1-42-14-58L-9-62Q2-54 7-46 8-58 4-78H13Q12-58 13-48 20-56 33-66L36-61Q18-46 15-26 15-6 21 2z", "M11-6q2-14 0-26M5-38q-3-8-9-14M16-44q4-6 9-10M8-12q1-8 0-16")
+    + oblaci("jl", [[-24, -74, 17], [36, -74, 17], [-8, -93, 20], [22, -95, 20], [7, -113, 17], [7, -78, 17], [43, -88, 10]], BOJE_JESENI, ["je0", "je1", "je2"], 1.35, 33)
+    + '<g transform="translate(-25 0)"><path d="M-16-2h4V2h-4zM12-2h4V2h-4z" fill="#465070"/><path d="M-19-27h38v26h-38z" fill="#f4f1e8"/><path d="M8-27h11v26H8z" fill="#cfd3da"/><path d="M-21-30h42v4h-42z" fill="#3a4568"/><path d="M-15-22h14v10h-14z" fill="#2b3350"/><g class="plamti"><path d="M-13-12.500q0-5 3-7 0 3 2 3 .5-3.500 3-5 1 4 2.500 5 1 2 0 4z" fill="#ff9a2e"/><path d="M-10-12.500q0-3 2-4 1 1.500 2.500 1 1.500 1 1 3z" fill="#ffe06a"/></g><path d="M3-22h12v15H3z" fill="none" stroke="#8e97ad" stroke-width="1.300"/><path d="M5-18h8" stroke="#8e97ad" stroke-width="1.800" stroke-linecap="round"/><path d="M-15-8h14v3h-14z" fill="#8e97ad"/><path d="M-13-47h26v14q0 4-4 4H-9q-4 0-4-4z" fill="#2f6fb5"/><path d="M-14.500-49h29v4h-29z" fill="#5a9be0"/><path d="M-17-43h4M13-43h4" stroke="#5a9be0" stroke-width="2.800" stroke-linecap="round"/><path d="M-8-39h.1M-2-35h.1M4-39h.1M9-35h.1M-7-33h.1" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><path d="M-13-49q4-4 8-2 4-3 9-1 5-1 9 3z" fill="#e0412c"/><path d="M3-51L13-66" stroke="#c99a63" stroke-width="3" stroke-linecap="round"/><path d="M-9-38v6" stroke="#9cc6f5" stroke-width="1.500" stroke-linecap="round"/>' + para(-7, -54, 0) + para(1, -56, 1.3) + para(8, -54, 2.4) + '</g>'
+    // gajba paprika i tegle
+    + '<g transform="translate(38 0)">' + paprika(-8, -24, 70, .75) + paprika(-12, -18, -50, .8, "#f0473f") + paprika(4, -25, -62, .8) + paprika(10, -17, 48, .75, "#f0473f") + paprika(-2, -20, 10, .7, "#5fa04e", "#2f6b34") + '<path d="M-15-13h30V2h-30z" fill="#c98a4e"/><path d="M-15-8h30M-15-3h30" stroke="#7a4a24" stroke-width="1.300"/><path d="M-15-13h3.500V2h-3.500zM11.500-13H15V2h-3.500z" fill="#a56c38"/></g>' + tegla(-52, 2) + '<g transform="translate(60 0) scale(.9)">' + tegla(0, 2) + '</g>',
+  // Bobanov treći auto u lišću, Miličine grabulje i Žikin kazan
+  desna: () => '<defs><linearGradient id="jfar" x1="1" x2="0"><stop stop-color="#ffe9a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></linearGradient></defs>' + DEBLO("jd", "M-8 2Q-3-6-3-28-5-44-20-60L-15-64Q-4-54 2-48 3-60-1-80H8Q7-60 8-50 15-58 28-68L31-63Q13-48 10-28 10-6 16 2z", "M6-6q2-14 0-28M0-40q-3-8-9-14M11-46q4-6 9-10")
+    + oblaci("jd", [[-30, -76, 17], [32, -78, 16], [-14, -96, 20], [18, -98, 19], [2, -116, 17], [2, -80, 17], [-39, -88, 10]], BOJE_JESENI, ["je3", "je1", "je2"], 1.3, 61)
+    + '<g transform="translate(9 -4) rotate(9)"><path d="M0-46V2" stroke="#d9a766" stroke-width="2.600"/><path d="M-9 1H9" stroke="#8e97ad" stroke-width="2.600"/><path d="M-8 1v5M-4 1v5M0 1v5M4 1v5M8 1v5" stroke="#c9d2e4" stroke-width="1.500"/></g>'
+    + '<g transform="translate(-33 0)"><path d="M-28-5Q-29-14-19-16-13-28-2-28H8q9 0 15 12 8 1 8 9v3q0 2-2 2h-55q-2 0-2-3z" fill="#2a3146"/><path d="M-28-5Q-29-14-19-16L24-16q7 1.500 7 9z" fill="#3b4563"/><path d="M-15-17q4-8 12-8.500v8.500zM0-25.500h8q6 0 10 8.500H0z" fill="#9fd3ee"/><path d="M-27-10h6v4h-6z" fill="#fff3b0"/><path d="M-27-10L-66-17V3L-27-6z" fill="url(#jfar)"/><path d="M-24-5h50" stroke="#ffcf5c" stroke-width="1.300"/><circle cx="-16" cy="-3" r="6.500" fill="#14161f"/><circle cx="-16" cy="-3" r="3.500" fill="#ffcf5c"/><circle cx="18" cy="-3" r="6.500" fill="#14161f"/><circle cx="18" cy="-3" r="3.500" fill="#ffcf5c"/></g>'
+    + gomila("jh", [[1, -5, 8], [-9, -4, 6], [-3, -13, 7], [-9, -21, 6], [-22, -30, 5], [-33, -31, 4], [-58, -15, 3.500], [-62, 1, 4], [-36, 1, 3.500]], 1.7, 19)
+    + '<g transform="translate(36 1) scale(.86)"><path d="M-14-13h28V2h-28z" fill="#a5583c"/><path d="M-14-8h28M-14-3h28M-7-13v5M5-13v5M0-8v5M-9-3v5M8-3v5" stroke="#6e3422" stroke-width="1.100"/><path d="M-7 2v-7q7-8 14 0v7z" fill="#22141a"/><g class="plamti"><path d="M-5 2q-1-6 3-9 0 3 2 3 1-3 3-4 3 5 2 10z" fill="#ff8a2b"/><path d="M-2.500 2q0-4 2.500-5 2.500 2 2.500 5z" fill="#ffe06a"/></g><path d="M-13-14Q-18-32 0-33 18-32 13-14z" fill="#c9783a"/><path d="M-12-16Q-15-29-4-31" stroke="#ffc48a" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M-14-16h28v3h-28z" fill="#8f4d20"/><path d="M-8-32Q-7-43 0-43T8-32z" fill="#dd8d4b"/><path d="M0-43v-5q0-3 4-3 12 1 17 24v13" fill="none" stroke="#dd8d4b" stroke-width="3.400"/><path d="M15-12q0-3 4-4v-4h4v4q4 1 4 4V2H15z" fill="#bfe6c9" opacity=".9"/><path d="M15-6h12V2H15z" fill="#fff0c0" opacity=".85"/><path class="kap" d="M21-14q2 3 0 4-2-1 0-4z" fill="#fff"/></g>',
+};
+stabla.jesen = JESEN;
+// nizanke paprike, belog luka i kukuruza suše se preko ulice
+const NIZANKE = [
+  Array.from({ length: 9 }, (_, i) => paprika(i % 2 ? 4 : -4, 2 + i * 4, i % 2 ? -32 : 32, .62, i % 3 ? "#e0322a" : "#f0553f")).join(""),
+  Array.from({ length: 4 }, (_, i) => `<g transform="translate(${i % 2 ? 3.500 : -3.500} ${8 + i * 8.500})"><path d="M0-6Q7-3 6.500 3 5 7.500 0 7.500T-6.500 3Q-7-3 0-6z" fill="#fffaf0"/><path d="M0-5.500V7M0-5.500Q4 0 2.500 7M0-5.500Q-4 0-2.500 7" stroke="#c9b3d9" stroke-width=".9" fill="none"/></g>`).join("") + '<path d="M0-3Q4 6 0 12T0 26" stroke="#d9c48f" stroke-width="2.200" fill="none"/>',
+  [-14, 14, 0].map((u, i) => `<g transform="rotate(${u})"><path d="M-5 12Q-9 4 0-1 9 4 5 12z" fill="#e6d29a"/><path d="M-5 9H5q1.500 16-5 25Q-6.500 25-5 9z" fill="#ffc23d"/><path d="M-2 10v20M2 10v20M-5 14H5M-5 18H5M-4.800 22h9.600M-4 26h8" stroke="#c9821c" stroke-width=".9"/></g>`).join(""),
+];
+const nizanke = (x1, x2, y, lukova, dubina, po) => {
+  const w = (x2 - x1) / lukova, f = v => v.toFixed(1); let d = `M${x1} ${y}`, s = "", n = 0;
+  for (let l = 0; l < lukova; l++) { d += `q${w / 2} ${dubina * 2} ${w} 0`;
+    for (let i = 0; i < po; i++, n++) { const t = (i + .5) / po; s += `<g transform="translate(${f(x1 + (l + t) * w)} ${f(y + 4 * dubina * t * (1 - t))})"><g class="sijalica" style="animation-delay:-${f(n * 1.3 % 9)}s"><path d="M0-1v6" stroke="#e9dcc0" stroke-width="1.600"/><g transform="scale(1.120)">${NIZANKE[[0, 1, 0, 2][n % 4]]}</g></g></g>`; } }
+  return `<path d="${d}" fill="none" stroke="#d9c48f" stroke-width="2.600"/><path d="${d}" fill="none" stroke="#8a7444" stroke-width="2.600" stroke-dasharray="1.500 4"/>${s}`;
+};
+NEBO.jesen = () => nizanke(-20, 1300, 70, 5, 12, 5);
+// po zemlji opalo lišće i poneka pečurka
+TRAVA.jesen = () => {
+  let seme = 71, s = ""; const R = () => (seme = seme * 16807 % 2147483647) / 2147483647;
+  for (let x = -10; x < 1290; x += 8 + R() * 12) s += `<use href="#je${R() * 4 | 0}" transform="translate(${x.toFixed(0)} ${(697 + R() * 18).toFixed(1)}) rotate(${R() * 360 | 0}) scale(${(.8 + R() * .5).toFixed(2)})"/>`;
+  return s + [[290, 1], [304, .7], [655, .8], [930, 1.1], [946, .75]].map(([x, k]) => `<g transform="translate(${x} 701) scale(${k})"><path d="M-3-11h6l1 12h-8z" fill="#fff4e4"/><path d="M-10-10Q-9-21 0-21T10-10Q0-7-10-10z" fill="#d93a32"/><path d="M-5-14h.1M1-17h.1M5-12.500h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`).join("");
+};
+const drvo = strana => stabla[SEZONA]?.[strana]() || jelka("j" + strana[0], SEZONA === "praznici" && strana);
 
 (function nacrtajUlicu() {
   let seme = 11, svg = "";
@@ -800,7 +952,7 @@ const drvo = strana => DRVO || jelka("j" + strana[0], SEZONA === "praznici" && s
       svg += `<rect x="${i}" y="${b}" width="20" height="27" fill="${gori ? "#ffcf5c" : "#131a38"}" opacity="${gori ? .75 : .6}"${treperi ? ` class="treperi" style="animation-delay:-${(R() * 9).toFixed(1)}s"` : ""}/>`;
     }
   }
-  $("ulica").innerHTML = svg + `<defs><linearGradient id="senka"><stop offset=".1" stop-color="#131a38" stop-opacity="0"/><stop offset=".27" stop-color="#131a38" stop-opacity=".84"/><stop offset=".73" stop-color="#131a38" stop-opacity=".84"/><stop offset=".9" stop-color="#131a38" stop-opacity="0"/></linearGradient></defs><rect width="1280" height="720" fill="url(#senka)"/><g class="samo-pocetak">${SEZONA === "praznici" ? lampice("lu", -20, 1300, 72, 5, 28, 7, .9, true) : ""}<rect x="-20" y="698" width="1320" height="30" style="fill:var(--tlo)"/><path d="M-20 699h1320" stroke-width="4" style="stroke:var(--tlo-ivica)"/><g transform="translate(120 702) scale(1.7)">${drvo("leva")}</g><g transform="translate(1165 702) scale(1.85)">${drvo("desna")}</g></g>`;
+  $("ulica").innerHTML = svg + `<defs><linearGradient id="senka"><stop offset=".1" stop-color="#131a38" stop-opacity="0"/><stop offset=".27" stop-color="#131a38" stop-opacity=".84"/><stop offset=".73" stop-color="#131a38" stop-opacity=".84"/><stop offset=".9" stop-color="#131a38" stop-opacity="0"/></linearGradient></defs><rect width="1280" height="720" fill="url(#senka)"/><g class="samo-pocetak">${NEBO[SEZONA]?.() || ""}<rect x="-20" y="698" width="1320" height="30" style="fill:var(--tlo)"/><path d="M-20 699h1320" stroke-width="4" style="stroke:var(--tlo-ivica)"/>${TRAVA[SEZONA]?.() || ""}<g transform="translate(120 702) scale(1.7)">${drvo("leva")}</g><g transform="translate(1165 702) scale(1.85)">${drvo("desna")}</g></g>`;
 })();
 $("stanari").innerHTML = Object.entries(BOJE).map(([id, boja]) => `<div><span class="krug" style="--boja:${boja}">${slikaLika(id, "o-")}</span>${LIKOVI[id].ime.replace(/^(Komšija|Majstor|Profesorka) /, "")}</div>`).join("");
 
@@ -817,7 +969,7 @@ const UKRASI = [
 const TRAGOVI = {
   "dedamraz:desno": '<path d="M584 66v62" stroke="#e8c25a" stroke-width="4"/><g transform="translate(584 150)"><path d="M-17 34q-4-34 17-34t17 34z" fill="#d93a32"/><path d="M-18 24h36v7h-36z" fill="#222"/><path d="M-12 2L-3-22M12 2L3-22" stroke="#d93a32" stroke-width="8"/><circle cy="-6" r="12" fill="#f0c9a4"/><path d="M-13-5q0 22 13 22t13-22q-13 7-26 0z" fill="#fff"/><path d="M-13-10q2-20 20-20l8 8-10 0 8 12z" fill="#d93a32"/><circle cx="15" cy="-21" r="5" fill="#fff"/><path d="M-15-13h30v6h-30z" fill="#fff"/><path d="M-12 34h10v12h-12zM2 34h10l2 12H2z" fill="#222"/></g>',
   "snesko:desno": '<g transform="translate(184 692)"><circle cy="-15" r="18" fill="#fff"/><circle cy="-41" r="13" fill="#fff"/><path d="M-13-50h26v5h-26zM-8-64H8v15H-8z" fill="#222a4a"/><path d="M0-41l15 4-15 3z" fill="#ff8a2b"/><circle cx="-5" cy="-44" r="2" fill="#222"/><circle cx="4" cy="-44" r="2" fill="#222"/><path d="M-12-31h24v6h-24zM5-28h7v15h-7z" fill="#d93a32"/><path d="M-16-22l-13-11" stroke="#6b4a36" stroke-width="3"/></g>',
-  "tresnja:desno": '<g transform="translate(440 692) scale(.52)">' + krosnja(["#f5a9c4", "#ee8fb2", "#fbc6d9"]) + '</g>',
+  "tresnja:desno": '<g transform="translate(440 692) scale(.52)">' + DEBLO("pt", "M-7 2Q-4-6-4-30-6-48-18-62L-14-66Q-4-56 0-50 10-58 20-70L24-66Q8-48 5-28 5-6 9 2z", "M0-6q1-12 0-24") + oblaci("pt", [[-20, -74, 17], [21, -76, 17], [0, -94, 20], [0, -74, 16]], BOJE_CVETA, ["cv0", "cv1", "cv2"], 1.2, 13) + '</g>',
   "bazen:desno": '<g transform="translate(440 692)"><path d="M-34-22h68l-4 22h-60z" fill="#3aa0d8"/><path d="M-36-12h72" stroke="#fff" stroke-width="5"/><ellipse cy="-22" rx="36" ry="7" fill="#9fe0f7"/><circle cx="-10" cy="-30" r="8" fill="#f4cfae"/><path d="M-18-32q8-14 16 0z" fill="#a8692f"/><circle cx="16" cy="-28" r="6" fill="#ffcf5c"/></g>',
   "kazan:desno": '<g transform="translate(440 692)"><path d="M-22-6q0 6 6 6h32q6 0 6-6z" fill="#5a3b2a"/><path class="lampica" d="M-12-4q4-16 12-18 8 4 12 18z" fill="#ff8a2b"/><path d="M-22-18q0-24 22-24t22 24z" fill="#c9783a"/><path d="M-5-42h10v-9h22l8 30" stroke="#c9783a" stroke-width="6" fill="none"/><path d="M28-18h14v18H28z" fill="#e8ebf7"/></g>',
   "mural:desno": '<path d="M372 566h182v84H372z" fill="#2f7f86"/><path d="M372 650q40-70 86-40t96-44v84z" fill="#e07a5a"/><circle cx="516" cy="592" r="17" fill="#ffcf5c"/><path d="M388 590q18-18 36 0t36 0" stroke="#fff" stroke-width="5" fill="none"/>',
@@ -838,13 +990,27 @@ const TRAGOVI = {
 };
 // sezonski ukrasi na samoj zgradi: simsovi, krov i vrata
 const simsovi = f => PROZORI.map(([x, y], i) => f(x - 5, y + 88, i)).join("");
-const ZARDINJERA = (c1, c2) => simsovi((x, y, i) => i % 2 ? "" : `<rect x="${x + 8}" y="${y - 1}" width="90" height="12" rx="2" fill="#8a5a36"/>${[0, 1, 2, 3, 4].map(n => `<circle cx="${x + 18 + n * 17}" cy="${y - 5}" r="7" fill="${n % 2 ? c1 : c2}"/>`).join("")}`);
+const PELARGONIJA = (x, y, boja, tamna) => `<g transform="translate(${x} ${y})"><path d="M0 4V-5M0 2q-7-1-9-6 7-2 9 4 3-6 9-4-2 6-9 6" stroke="#3c7a46" stroke-width="1.200" fill="#5fb065"/><g fill="${tamna}"><circle cx="-4" cy="-7" r="3.600"/><circle cx="4" cy="-7" r="3.600"/></g><g fill="${boja}"><circle cy="-10" r="4"/><circle cx="-2.500" cy="-6.500" r="3"/><circle cx="3" cy="-6.500" r="3"/></g><circle cx="-1.200" cy="-11" r="1.300" fill="#fff" opacity=".6"/></g>`;
+// saksije na simsovima: pelargonije ili lale, a niz zid pada bršljan
+const CVECE = simsovi((x, y, i) => i % 2 ? "" : `<path d="M${x + 14} ${y + 9}q-3 9 1 17M${x + 48} ${y + 9}q4 7 0 13M${x + 88} ${y + 9}q4 9 0 20" fill="none" stroke="#3c7a46" stroke-width="1.500"/><g fill="#5fb065">${[[12, 15], [16, 20], [13, 26], [50, 14], [48, 21], [90, 15], [87, 21], [91, 27]].map(([a, b]) => `<ellipse cx="${x + a}" cy="${y + b}" rx="3.200" ry="2.300"/>`).join("")}</g>`
+  + (i % 4 ? [0, 1, 2, 3, 4].map(n => PELARGONIJA(x + 18 + n * 17, y - 3, n % 2 ? "#ff8fa8" : "#f0473f", n % 2 ? "#d0588f" : "#a81f2c")).join("") : `<g transform="translate(${x + 53} ${y})">${[[-36, 11, "#ffcf5c", "#e09a2a"], [-24, 15, "#ef5a4c", "#b5281f"], [-12, 12, "#f3a0c8", "#d0588f"], [0, 16, "#ffcf5c", "#e09a2a"], [12, 12, "#a86ee0", "#6f3bb0"], [24, 15, "#ef5a4c", "#b5281f"], [36, 11, "#f3a0c8", "#d0588f"]].map(a => lala(...a)).join("")}</g>`)
+  + `<path d="M${x + 6} ${y - 2}h94l-4 13h-86z" fill="#b5633c"/><path d="M${x + 4} ${y - 3}h98v4h-98z" fill="#d58455"/><path d="M${x + 12} ${y + 6}h82" stroke="#8a4526" stroke-width="1.200" stroke-dasharray="4 3"/>`);
 const UKRAS = {
   zima: () => sneg(44, 62, 532) + simsovi((x, y) => sneg(x, y + 2, 106)) + sneg(248, 583, 124),
   praznici: () => UKRAS.zima() + lampice("lz", 62, 558, 76, 4, 6, 5, .52) + '<circle cx="310" cy="628" r="15" fill="none" stroke="#2f8a5a" stroke-width="8"/><path d="M302 642l8-6 8 6-3 9h-10z" fill="#d93a32"/>',
-  prolece: () => ZARDINJERA("#ff8fa8", "#ffe08a"),
-  leto: () => simsovi((x, y, i) => i % 2 ? "" : `<path d="M${x - 2} ${y - 92}h110l8 20h-126z" fill="#ff8a5c"/><path d="M${x + 18} ${y - 92}h22l-2 20h-25zM${x + 64} ${y - 92}h22l7 20h-25z" fill="#fff"/>`),
-  jesen: () => '<path d="M70 692q-8-80 4-150t-6-150" fill="none" stroke="#6b4a36" stroke-width="4"/>' + Array.from({ length: 46 }, (_, n) => { const y = 688 - n * 6.6, sirina = 24 - n * .4, x = 70 + Math.sin(n * 2.4) * sirina * .8; return '<path transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (n * 67 % 360) + ')" d="M0-10q11 4 7 13l-7 6-7-6q-4-9 7-13z" fill="' + ["#c9563a", "#e0803a", "#a8432f", "#f0a945"][n % 4] + '"/>'; }).join("") + '' + [300, 352, 420, 520].map((x, i) => `<ellipse cx="${x}" cy="690" rx="${16 + i * 3}" ry="5" fill="${i % 2 ? "#e0803a" : "#c9563a"}"/>`).join(""),
+  prolece: () => CVECE,
+  // tende sa resama, klime koje kaplju, a na jednom simsu Radino jaje na suncu
+  leto: () => simsovi((x, y, i) => i % 2 ? `<g transform="translate(${x + 60} ${y - 22})"><path d="M0 0h40v21H0z" fill="#e3e9f5"/><path d="M0 16h40v5H0z" fill="#a9b4ce"/><circle cx="12" cy="9" r="6.500" fill="#5a6685"/><path d="M12 3.500v11M6.500 9h11M8 5l8 8M16 5l-8 8" stroke="#c9d2e4" stroke-width="1"/><path d="M23 5h13M23 9h13M23 13h13" stroke="#8e97ad" stroke-width="1.500"/><path class="kap" style="animation-delay:-${i * .7}s" d="M32 22q2.500 4 0 5-2.500-1 0-5z" fill="#8fdcff"/></g>`
+    : `<path d="M${x} ${y - 90}h106l9 20H${x - 9}z" fill="#f0553f"/>${[0, 2, 4].map(n => `<path d="M${x + 106 / 7 * (n + 1)} ${y - 90}h${106 / 7}L${x - 9 + 124 / 7 * (n + 2)} ${y - 70}h-${124 / 7}z" fill="#fff4e4"/>`).join("")}${[0, 1, 2, 3, 4, 5, 6].map(n => `<path d="M${x - 9 + 124 / 7 * n} ${y - 70}h${124 / 7}q-1 9-${62 / 7} 9t-${62 / 7}-9z" fill="${n % 2 ? "#ffe9d0" : "#d8402c"}"/>`).join("")}${i === 2 ? `<ellipse cx="${x + 54}" cy="${y - 1}" rx="15" ry="4" fill="#fff"/><ellipse cx="${x + 52}" cy="${y - 3}" rx="5.500" ry="3.600" fill="#ffb92e"/><path d="M${x + 40} ${y - 9}q-3-4 0-7t0-7M${x + 54} ${y - 10}q-3-4 0-7t0-7M${x + 67} ${y - 9}q-3-4 0-7t0-7" class="lahor" stroke="#fff" stroke-width="1.500" fill="none" opacity=".7"/>` : ""}`),
+  // rumena puzavica uz levi zid, a na simsovima bundeve, tegle ajvara i paprika da se suši
+  jesen: () => {
+    let seme = 29, s = ""; const R = () => (seme = seme * 16807 % 2147483647) / 2147483647;
+    for (let n = 0; n < 74; n++) { const y = 690 - n * 6.4, sir = 22 - n * .22; s += `<use href="#je${R() * 4 | 0}" transform="translate(${(66 + Math.sin(n * .33) * 6 + (R() - .5) * sir * 2).toFixed(1)} ${y.toFixed(1)}) rotate(${R() * 360 | 0}) scale(${(.75 + R() * .5).toFixed(2)})"/>`; }
+    const bundeva = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0-17q-1-5 4-6" stroke="#5f8a3a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="-8" cy="-8.500" rx="7.500" ry="8.500" fill="#d96a1e"/><ellipse cx="8" cy="-8.500" rx="7.500" ry="8.500" fill="#c9581a"/><ellipse cy="-8.500" rx="7.500" ry="9.300" fill="#f5913a"/><path d="M-3-14q-2 5 0 10" stroke="#ffc88a" stroke-width="1.600" fill="none" stroke-linecap="round"/></g>`;
+    return `<path d="M66 692q-10-90 2-170t-4-170q-6-70 2-130" fill="none" stroke="#5a3a28" stroke-width="4"/>${s}`
+      + simsovi((x, y, i) => [() => bundeva(x + 26, y, 1) + bundeva(x + 50, y, .7) + `<use href="#je2" transform="translate(${x + 72} ${y - 4})"/>`, () => [20, 36, 52, 68].map(a => tegla(x + a, y)).join(""), () => `<g transform="translate(${x + 94} ${y - 86})">${NIZANKE[0]}</g>`][i % 3]())
+      + Array.from({ length: 34 }, () => `<use href="#je${R() * 4 | 0}" transform="translate(${(270 + R() * 300).toFixed(0)} ${(684 + R() * 9).toFixed(1)}) rotate(${R() * 360 | 0})"/>`).join("");
+  },
 };
 const UKRAS_ZGRADE = UKRAS[SEZONA]();
 $("zgrada").innerHTML = `<rect class="fasada" x="60" y="70" width="500" height="622"/><rect x="60" y="560" width="500" height="132" fill="#0f173433"/>
@@ -885,7 +1051,7 @@ try { sacuvano = { ...sacuvano, ...JSON.parse(localStorage.getItem(KLJUC)) }; } 
 const sacuvaj = () => { try { localStorage.setItem(KLJUC, JSON.stringify(sacuvano)); } catch {} };
 const meseci = n => n + (n % 10 === 1 && n % 100 !== 11 ? " mesec" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? " meseca" : " meseci");
 
-// ---------- SNEG: daleke tačke, meke pahulje i kristali; vetar duva na mahove, a miš ih rasteruje ----------
+// ---------- PADAVINE ----------
 // krak kristala se crta nagore, pa se okrene šest puta
 const KRISTALI = [
   "M0 0V-30M0-11l-7-7M0-11l7-7M0-19l-7-7M0-19l7-7M0-5l-4-4M0-5l4-4",
@@ -893,21 +1059,16 @@ const KRISTALI = [
   "M0 0V-18M0-18a6 6 0 1 1 .01 0M0-8h5M0-12h4", // ključevi od stanova
   "M0 0V-17M-6-29H6v12H-6zM0-29v12M-6-23H6M0-9l-5-4M0-9l5-4", // prozori
 ];
-function pravaZima(c, g, mirno) {
-  const R = Math.random, KR = 96;
-  const platno = (v, f) => { const e = document.createElement("canvas"); e.width = e.height = v; f(e.getContext("2d")); return e; };
-  const meka = platno(64, k => { const s = k.createRadialGradient(32, 32, 0, 32, 32, 32); s.addColorStop(0, "#fff"); s.addColorStop(.35, "#ffffffd0"); s.addColorStop(1, "#fff0"); k.fillStyle = s; k.fillRect(0, 0, 64, 64); });
-  const kristali = KRISTALI.map(d => platno(KR, k => {
-    k.translate(KR / 2, KR / 2); k.scale(1.35, 1.35); k.lineCap = k.lineJoin = "round"; k.strokeStyle = "#fff"; k.lineWidth = 2.6; k.shadowColor = "#9fd8ff"; k.shadowBlur = 7;
-    for (let i = 0; i < 6; i++) { k.stroke(new Path2D(d)); k.rotate(Math.PI / 3); }
-  }));
+// Padavine u tri dubine: tačke u daljini, sitni i krupni crteži bliže; vetar duva na mahove, a miš ih rasteruje
+function padavine(c, g, mirno, o) {
+  const R = Math.random;
   // z = blizina: 0 daleko, 1 pred nosom
-  const pahulja = vrsta => ({ vrsta, x: R(), y: R(), z: R(), f: R() * 6.3, o: R() * 6.3, vo: (R() - .5) * 1.2, vx: 0, vy: 0, k: kristali[R() * kristali.length | 0] });
+  const komad = vrsta => { const slike = vrsta && o.slojevi[vrsta].slike; return { vrsta, x: R(), y: R(), z: R(), f: R() * 6.3, o: R() * 6.3, vo: (R() - .5) * 1.2, vx: 0, vy: 0, k: slike && slike[R() * slike.length | 0] }; };
   let p = [], w, h, pre = 0, mis = null;
   function mera() {
     const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
-    const m = Math.max(.4, Math.min(1.5, w * h / 921600)), niz = (n, v) => Array.from({ length: Math.round(n * m) }, () => pahulja(v));
-    p = [...niz(95, 0), ...niz(40, 1), ...niz(20, 2)];
+    const m = Math.max(.4, Math.min(1.5, w * h / 921600));
+    p = o.slojevi.flatMap((sl, v) => Array.from({ length: Math.round(sl.broj * m) }, () => komad(v)));
     if (mirno.matches) crtaj(0);
   }
   function crtaj(t) {
@@ -915,57 +1076,103 @@ function pravaZima(c, g, mirno) {
     const vetar = 9 * Math.sin(s * .23) + 26 * Math.max(0, Math.sin(s * .41) * Math.sin(s * .17 + 1)) ** 2;
     g.clearRect(0, 0, w, h);
     for (const q of p) {
-      const v = q.vrsta, dubina = .4 + v * .35 + q.z * .3;
+      const v = q.vrsta, sl = o.slojevi[v], dubina = .4 + v * .35 + q.z * .3;
       q.f += dt * (.7 + q.z * .6); q.o += dt * q.vo;
       if (mis && v) { const dx = q.x * w - mis.x, dy = q.y * h - mis.y, r = Math.hypot(dx, dy); if (r < 110 && r > 1) { const sila = (1 - r / 110) * 420 * dt; q.vx += dx / r * sila; q.vy += dy / r * sila; } }
       const koci = Math.exp(-dt * 1.8); q.vx *= koci; q.vy *= koci;
-      q.x += (vetar * dubina + Math.sin(q.f) * (8 + v * 7) + q.vx) * dt / w;
-      q.y += (12 + dubina * 34 + q.vy) * dt / h;
+      q.x += (vetar * dubina + Math.sin(q.f) * (8 + v * 7) * o.leluja + q.vx) * dt / w;
+      q.y += (12 + dubina * o.brzina + q.vy) * dt / h;
       if (q.y > 1.05) { q.y = -.05; q.x = R(); q.vx = q.vy = 0; }
       if (q.x > 1.04) q.x = -.04; else if (q.x < -.04) q.x = 1.04;
-      const x = q.x * w, y = q.y * h;
-      if (v === 0) { const r = .7 + q.z * 1.1; g.globalAlpha = .3 + q.z * .4; g.fillStyle = "#dbe8ff"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-      else if (v === 1) { const r = 3 + q.z * 3.5; g.globalAlpha = .55 + q.z * .35; g.drawImage(meka, x - r, y - r, r * 2, r * 2); }
-      else { // kristal se prevrće u padu, pa na tren blesne
-        const r = 9 + q.z * 11, okret = Math.cos(q.f * .8); g.save(); g.translate(x, y); g.rotate(q.o); g.scale(.35 + .65 * Math.abs(okret), 1);
-        g.globalAlpha = .6 + .4 * okret ** 8; g.drawImage(q.k, -r, -r, r * 2, r * 2); g.restore();
+      const x = q.x * w, y = q.y * h, r = sl.r[0] + q.z * sl.r[1];
+      g.globalAlpha = sl.a[0] + q.z * sl.a[1];
+      if (!q.k) { g.fillStyle = sl.boja; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      else if (!sl.okret) g.drawImage(q.k, x - r, y - r, r * 2, r * 2);
+      else { // prevrće se u padu, pa na tren blesne
+        const okret = Math.cos(q.f * .8); g.save(); g.translate(x, y); g.rotate(q.o); g.scale(.35 + .65 * Math.abs(okret), 1);
+        g.globalAlpha *= o.mat + (1 - o.mat) * okret ** 8; g.drawImage(q.k, -r, -r, r * 2, r * 2); g.restore();
       }
     }
     g.globalAlpha = 1;
+    if (o.gosti) o.gosti(g, w, h, s, dt, mis);
     if (!mirno.matches) requestAnimationFrame(crtaj);
   }
   addEventListener("pointermove", e => { mis = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null; });
   document.documentElement.addEventListener("pointerleave", () => { mis = null; });
   addEventListener("resize", mera); mera(); if (!mirno.matches) requestAnimationFrame(crtaj);
 }
-
-// ---------- VREME: sneg, latice, svici ili lisce ----------
-(function vreme() {
-  const c = $("vreme"), g = c.getContext("2d"), vrsta = SEZONE[SEZONA].vreme, mirno = matchMedia("(prefers-reduced-motion: reduce)");
-  if (vrsta === "sneg") return pravaZima(c, g, mirno);
-  const koliko = { latice: 34, svici: 26, lisce: 30 }[vrsta], R = Math.random;
-  const p = Array.from({ length: koliko }, () => ({ x: R(), y: R(), r: R(), f: R() * 6.3 }));
-  const BOJE_V = { latice: ["#fbc6d9", "#f5a9c4"], lisce: ["#e0803a", "#c9563a", "#f0a945"] }[vrsta];
-  let w, h, pre = 0;
-  const mera = () => { const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); if (mirno.matches) crtaj(0); };
-  function crtaj(t) {
-    const dt = Math.min(.05, (t - pre) / 1000) || 0; pre = t;
-    g.clearRect(0, 0, w, h);
-    p.forEach((q, i) => {
-      const brzina = vrsta === "svici" ? 0 : 22 + q.r * 26;
-      q.y += brzina * dt / h; q.f += dt * (vrsta === "svici" ? .6 : 1);
-      q.x += Math.sin(q.f) * dt * 24 / w;
-      if (vrsta === "svici") q.y += Math.cos(q.f * .7) * dt * 14 / h;
-      if (q.y > 1.03) { q.y = -.03; q.x = R(); }
-      const x = q.x * w, y = q.y * h;
-      if (vrsta === "svici") { const s = .5 + .5 * Math.sin(q.f * 3); g.fillStyle = "#e9ff8a"; g.globalAlpha = s * .18; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.globalAlpha = s; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }
-      else { g.save(); g.translate(x, y); g.rotate(q.f * 1.4); g.globalAlpha = .85; g.fillStyle = BOJE_V[i % BOJE_V.length]; g.beginPath(); const v = vrsta === "lisce" ? 8 : 5; g.ellipse(0, 0, v, v * .5, 0, 0, 7); g.fill(); g.restore(); }
+const platno = (v, f) => { const e = document.createElement("canvas"); e.width = e.height = v; f(e.getContext("2d")); return e; };
+const uSredini = f => platno(96, k => { k.translate(48, 48); k.scale(1.35, 1.35); k.lineCap = k.lineJoin = "round"; f(k); });
+const PADAVINE = {
+  sneg: () => {
+    const meka = platno(64, k => { const s = k.createRadialGradient(32, 32, 0, 32, 32, 32); s.addColorStop(0, "#fff"); s.addColorStop(.35, "#ffffffd0"); s.addColorStop(1, "#fff0"); k.fillStyle = s; k.fillRect(0, 0, 64, 64); });
+    const kristali = KRISTALI.map(d => uSredini(k => { k.strokeStyle = "#fff"; k.lineWidth = 2.6; k.shadowColor = "#9fd8ff"; k.shadowBlur = 7; for (let i = 0; i < 6; i++) { k.stroke(new Path2D(d)); k.rotate(Math.PI / 3); } }));
+    return { brzina: 34, leluja: 1, mat: .6, slojevi: [{ broj: 95, boja: "#dbe8ff", r: [.7, 1.1], a: [.3, .4] }, { broj: 40, slike: [meka], r: [3, 3.5], a: [.55, .35] }, { broj: 20, slike: kristali, okret: true, r: [9, 11], a: [1, 0] }] };
+  },
+  latice: () => {
+    const LATICA = new Path2D("M0 28C-21 12-22-13-10-27Q-4-25 0-18 4-25 10-27C22-13 21 12 0 28z");
+    const preliv = (k, a, b) => { const s = k.createLinearGradient(0, -28, 0, 28); s.addColorStop(0, a); s.addColorStop(1, b); return s; };
+    const latice = [["#fff0f6", "#f08db5"], ["#ffd3e4", "#e0689a"], ["#fff", "#f7b6cf"]].map(([a, b]) => uSredini(k => { k.fillStyle = preliv(k, a, b); k.fill(LATICA); k.strokeStyle = "#d8558c66"; k.lineWidth = 1.6; k.stroke(new Path2D("M0 24V-8M0 14Q-6 4-9-8M0 14Q6 4 9-8")); }));
+    const cvet = uSredini(k => { for (let i = 0; i < 5; i++) { k.save(); k.translate(0, -15); k.scale(.6, .58); k.fillStyle = preliv(k, "#fff0f6", "#ee7fac"); k.fill(LATICA); k.restore(); k.rotate(Math.PI * .4); } k.strokeStyle = "#c93f78"; k.fillStyle = "#ffcf5c"; for (let i = 0; i < 7; i++) { k.lineWidth = 1.2; k.beginPath(); k.moveTo(0, 0); k.lineTo(0, -8); k.stroke(); k.beginPath(); k.arc(0, -9, 1.8, 0, 7); k.fill(); k.rotate(Math.PI * 2 / 7); } });
+    // leptiri lutaju i beže od miša
+    const KRILO = new Path2D("M0 0C2-12 12-17 16-12 19-6 11-1 0 0zM0 0C9 0 14 4 11 9 7 14 1 8 0 0z"), SARA = new Path2D("M9-9a2 2 0 1 0 .1 0M8 5a1.500 1.500 0 1 0 .1 0");
+    const leptiri = [["#ffb03c", "#fff0b8", .9], ["#62c6e8", "#e4f8ff", .75], ["#c79bf2", "#fff", .65]].map(([b, t, v], i) => ({ b, t, v, x: .2 + i * .3, y: .25 + i * .2, u: i * 2 }));
+    const gosti = (g, w, h, s, dt, mis) => leptiri.forEach((l, i) => {
+      l.u += (Math.sin(s * .9 + i * 4) * 1.6 + Math.sin(s * 2.3 + i)) * dt;
+      let vx = Math.cos(l.u) * 46, vy = Math.sin(l.u) * 30 + Math.sin(s * 7 + i) * 22;
+      if (mis) { const dx = l.x * w - mis.x, dy = l.y * h - mis.y, r = Math.hypot(dx, dy); if (r < 150 && r > 1) { vx += dx / r * 230; vy += dy / r * 230; } }
+      l.x += vx * dt / w; l.y += vy * dt / h;
+      if (l.x < .03) { l.x = .03; l.u = 0; } if (l.x > .97) { l.x = .97; l.u = Math.PI; } if (l.y < .12) { l.y = .12; l.u = 1.2; } if (l.y > .9) { l.y = .9; l.u = -1.2; }
+      const mah = .25 + .75 * Math.abs(Math.sin(s * 9 + i * 2)); g.save(); g.translate(l.x * w, l.y * h); g.rotate(Math.cos(l.u) * .45); g.scale(l.v, l.v);
+      for (const k of [-1, 1]) { g.save(); g.scale(k * mah, 1); g.fillStyle = l.b; g.fill(KRILO); g.strokeStyle = "#2a1a10"; g.lineWidth = 1.3; g.stroke(KRILO); g.fillStyle = l.t; g.fill(SARA); g.restore(); }
+      g.strokeStyle = "#2a1a10"; g.lineCap = "round"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, -6); g.lineTo(0, 7); g.stroke(); g.lineWidth = .9; g.beginPath(); g.moveTo(0, -6); g.lineTo(-4, -12); g.moveTo(0, -6); g.lineTo(4, -12); g.stroke(); g.restore();
     });
-    g.globalAlpha = 1;
-    if (!mirno.matches) requestAnimationFrame(crtaj);
-  }
-  addEventListener("resize", mera); mera(); if (!mirno.matches) requestAnimationFrame(crtaj);
-})();
+    return { brzina: 26, leluja: 2.2, mat: .85, gosti, slojevi: [{ broj: 45, boja: "#f7b6cf", r: [.8, 1.2], a: [.35, .35] }, { broj: 34, slike: latice, okret: true, r: [4, 4], a: [.75, .2] }, { broj: 14, slike: [...latice, cvet, cvet], okret: true, r: [8, 7], a: [1, 0] }] };
+  },
+  svici: () => {
+    const R = Math.random, svitac = () => ({ x: R(), y: .2 + R() * .75, u: R() * 6.3, f: R() * 6.3, z: R(), vx: 0, vy: 0, trag: [] });
+    let svici = [], zvezda = null, sledeca = 4;
+    const zvezde = Array.from({ length: 46 }, () => [R(), R() * .62, .5 + R() * .9, R() * 6.3]);
+    const sjaj = platno(64, k => { const s = k.createRadialGradient(32, 32, 0, 32, 32, 32); s.addColorStop(0, "#fffbd0"); s.addColorStop(.12, "#f1ff8a"); s.addColorStop(.35, "#c8f05a66"); s.addColorStop(1, "#c8f05a00"); k.fillStyle = s; k.fillRect(0, 0, 64, 64); });
+    return { brzina: 0, leluja: 0, mat: 1, slojevi: [], gosti: (g, w, h, s, dt, mis) => {
+      const treba = Math.round(34 * Math.max(.45, Math.min(1.4, w * h / 921600))); while (svici.length < treba) svici.push(svitac()); svici.length = treba;
+      g.fillStyle = "#dfe8ff"; for (const [x, y, r, f] of zvezde) { g.globalAlpha = .25 + .3 * Math.sin(s * 1.3 + f) ** 2; g.beginPath(); g.arc(x * w, y * h, r, 0, 7); g.fill(); }
+      // zvezda padalica, otprilike svakih deset sekundi
+      if (!zvezda && s > sledeca && dt) zvezda = { x: .15 + R() * .5, y: .04 + R() * .2, t: 0, smer: R() < .5 ? -1 : 1 };
+      if (zvezda) { zvezda.t += dt; const t = zvezda.t / 1.1, x = (zvezda.x + (zvezda.smer < 0 ? .25 : 0)) * w + zvezda.smer * t * w * .26, y = zvezda.y * h + t * h * .2, dx = zvezda.smer * 110, dy = 110 * h * .2 / (w * .26);
+        const p = g.createLinearGradient(x, y, x - dx, y - dy); p.addColorStop(0, "#fff"); p.addColorStop(1, "#fff0"); g.globalAlpha = Math.max(0, Math.sin(Math.min(1, t) * Math.PI)); g.strokeStyle = p; g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dx, y - dy); g.stroke(); if (t >= 1) { zvezda = null; sledeca = s + 7 + R() * 8; } }
+      // svici lutaju, trepere u talasu i prilaze mišu
+      for (const q of svici) {
+        q.u += (Math.sin(s * .7 + q.f * 3) * 1.4) * dt; let vx = Math.cos(q.u) * (14 + q.z * 16), vy = Math.sin(q.u) * (10 + q.z * 12);
+        if (mis) { const dx = mis.x - q.x * w, dy = mis.y - q.y * h, r = Math.hypot(dx, dy); if (r < 260 && r > 34) { vx += dx / r * 46; vy += dy / r * 46; } }
+        q.x = Math.max(.01, Math.min(.99, q.x + vx * dt / w)); q.y = Math.max(.1, Math.min(.97, q.y + vy * dt / h));
+        if (q.x <= .01 || q.x >= .99 || q.y <= .1 || q.y >= .97) q.u += Math.PI * dt * 2;
+        const pali = Math.max(0, Math.sin(s * 1.5 + q.x * 5 + q.f * .5)) ** 1.5, x = q.x * w, y = q.y * h, r = 9 + q.z * 12;
+        if (dt) { q.trag.push([x, y]); if (q.trag.length > 26) q.trag.shift(); }
+        if (q.trag.length > 2) { g.globalAlpha = pali * .28; g.strokeStyle = "#d6f56a"; g.lineWidth = 1.2; g.lineCap = "round"; g.beginPath(); q.trag.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); }
+        g.globalAlpha = .12 + pali * .88; g.drawImage(sjaj, x - r, y - r, r * 2, r * 2);
+      }
+      g.globalAlpha = 1;
+    } };
+  },
+  lisce: () => {
+    const boje = [["#ffd978", "#e09a34", "#a8641a"], ["#f5a24a", "#cf6a2c", "#8a3d14"], ["#e8663f", "#a83a26", "#5f1a10"], ["#c98a4a", "#8a5426", "#4f2d12"]];
+    const listovi = boje.flatMap(([a, b, zila], i) => [JAVOR, HRAST].map(d => uSredini(k => { k.scale(3, 3); const s = k.createLinearGradient(-6, -9, 6, 9); s.addColorStop(0, a); s.addColorStop(1, b); k.fillStyle = s; k.fill(new Path2D(d)); k.strokeStyle = zila; k.lineWidth = .7; k.stroke(new Path2D("M0-6V8M0 2L4-2M0 2L-4-2M0-2L2-5M0-2L-2-5")); })));
+    // jato odleće na jug, u slovu V
+    let jato = null, sledece = 3;
+    const gosti = (g, w, h, s, dt) => {
+      if (!jato && s > sledece && dt) jato = { x: -.15, y: .2 + Math.random() * .13 };
+      if (!jato) return;
+      jato.x += dt * 62 / w; if (jato.x > 1.25) { jato = null; sledece = s + 9; return; }
+      g.strokeStyle = "#a9b6e0"; g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = .75;
+      for (let i = -4; i <= 4; i++) { const a = Math.abs(i), x = jato.x * w - a * 20, y = jato.y * h + i * 10 + Math.sin(s * .8) * 8, m = Math.sin(s * 7 - a * .7) * 5; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, y - m); g.quadraticCurveTo(x - 3, y - 2 - m * .3, x, y); g.quadraticCurveTo(x + 3, y - 2 - m * .3, x + 8, y - m); g.stroke(); }
+      g.globalAlpha = 1;
+    };
+    return { brzina: 36, leluja: 2.6, mat: .9, gosti, slojevi: [{ broj: 34, boja: "#d98a45", r: [.9, 1.3], a: [.35, .35] }, { broj: 26, slike: listovi, okret: true, r: [7, 5], a: [.7, .25] }, { broj: 13, slike: listovi, okret: true, r: [14, 10], a: [1, 0] }] };
+  },
+};
+
+padavine($("vreme"), $("vreme").getContext("2d"), matchMedia("(prefers-reduced-motion: reduce)"), PADAVINE[SEZONE[SEZONA].vreme]());
 
 // ---------- ZVUK ----------
 let audio;
